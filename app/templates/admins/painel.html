@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Painel{% endblock %}
+
+{% block main %}
+    <header class="painel-header">
+        <div>
+            <h1>Painel administrativo</h1>
+            <p>Visão geral dos dados do CIESP Conecta.</p>
+        </div>
+
+        <div class="painel-acoes">
+            <button type="button" class="painel-btn" onclick="window.print()">Exportar PDF</button>
+            <a class="painel-btn painel-btn-secundario" href="{{ url_for('admin.cadastro_admin') }}">Cadastrar administrador</a>
+        </div>
+    </header>
+
+    <nav class="painel-nav">
+        <a href="#visao-geral" class="active">Visão geral</a>
+        <a href="#empresas">Empresas</a>
+        <a href="#empresas-associadas">Associadas</a>
+        <a href="#parcerias">Parcerias</a>
+        <a href="#produtos">Produtos e serviços</a>
+        <a href="#usuarios">Usuários</a>
+    </nav>
+
+    <!-- VISÃO GERAL -->
+    <section id="visao-geral" class="painel-conteudo active">
+        <h2>Visão geral</h2>
+
+        <div class="painel-cards">
+
+            <article class="painel-card">
+                <span>Empresas cadastradas</span>
+                <strong>{{ empresas|length }}</strong>
+            </article>
+
+            <article class="painel-card">
+                <span>Empresas associadas</span>
+                <strong>{{ empresas_associadas|length }}</strong>
+            </article>
+
+            <article class="painel-card">
+                <span>Total de conexões</span>
+                <strong>{{ total_conexoes }}</strong>
+            </article>
+
+            <article class="painel-card">
+                <span>Parcerias registradas</span>
+                <strong>{{ parcerias|length }}</strong>
+            </article>
+
+            <article class="painel-card">
+                <span>Valor total negociado</span>
+                <strong>R$ {{ ("%.2f"|format((valor_total or 0) / 100)).replace('.', ',') }}</strong>
+            </article>
+
+            <article class="painel-card">
+                <span>Produtos e serviços</span>
+                <strong>{{ produtos_servicos|length }}</strong>
+            </article>
+
+            <article class="painel-card">
+                <span>Usuários cadastrados</span>
+                <strong>{{ usuarios|length }}</strong>
+            </article>
+
+            <article class="painel-card">
+                <span>CNPJs Associados</span>
+                <strong>{{ total_cnpjs_associados }}</strong>
+            </article>
+
+        </div>
+
+        <div class="painel-config">
+            <h3>Critérios de monitoramento</h3>
+
+            <p>
+                Mínimo de conexões para análise:
+                <strong>{{ cfg.min_conexoes }}</strong>
+            </p>
+
+            <p>
+                Taxa máxima de conversão:
+                <strong>{{ cfg.max_conversao }}%</strong>
+            </p>
+        </div>
+    </section>
+
+    <!-- EMPRESAS -->
+    <section id="empresas" class="painel-conteudo">
+        <h2>Empresas</h2>
+
+        {% if empresas %}
+            <div class="painel-tabela-container">
+                <table class="painel-tabela">
+                    <thead>
+                        <tr>
+                            <th>Nome fantasia</th>
+                            <th>CNPJ</th>
+                            <th>Associada</th>
+                            <th>Conexões</th>
+                            <th>Parcerias</th>
+                            <th>Acessos</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for empresa in empresas %}
+                            <tr>
+                                <td>{{ empresa.nome_fantasia }}</td>
+                                <td>{{ empresa.cnpj | cnpj }}</td>
+                                <td>{{ "Sim" if empresa.associada else "Não" }}</td>
+                                <td>{{ empresa.total_conexoes }}</td>
+                                <td>{{ empresa.total_parcerias }}</td>
+                                <td>{{ empresa.total_acessos }}</td>
+                                <td>{{ empresa.status }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="painel-vazio">Nenhuma empresa cadastrada.</p>
+        {% endif %}
+    </section>
+
+    <!-- EMPRESAS ASSOCIADAS -->
+    <section id="empresas-associadas" class="painel-conteudo">
+        <h2>Empresas associadas</h2>
+
+        {% if empresas_associadas %}
+            <div class="painel-tabela-container">
+                <table class="painel-tabela">
+                    <thead>
+                        <tr>
+                            <th>Nome fantasia</th>
+                            <th>Razão social</th>
+                            <th>CNPJ</th>
+                            <th>E-mail principal</th>
+                            <th>Data de registro</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for empresa in empresas_associadas %}
+                            <tr>
+                                <td>{{ empresa.nome_fantasia }}</td>
+                                <td>{{ empresa.razao_social }}</td>
+                                <td>{{ empresa.cnpj | cnpj }}</td>
+                                <td>{{ empresa.email1 }}</td>
+                                <td>{{ empresa.data_registro }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="painel-vazio">Nenhuma empresa associada.</p>
+        {% endif %}
+    </section>
+
+    <!-- PARCERIAS -->
+    <section id="parcerias" class="painel-conteudo">
+        <h2>Parcerias</h2>
+
+        {% if parcerias %}
+            <div class="painel-tabela-container">
+                <table class="painel-tabela">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fornecedor</th>
+                            <th>Cliente</th>
+                            <th>Valor</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for parceria in parcerias %}
+                            <tr>
+                                <td>{{ parceria.id }}</td>
+                                <td>{{ parceria.nome_fornecedor or parceria.id_fornecedor }}</td>
+                                <td>{{ parceria.nome_cliente or parceria.id_cliente }}</td>
+                                <td>R$ {{ ("%.2f"|format((parceria.valor or 0) / 100)).replace('.', ',') }}</td>
+                                <td>{{ parceria.status }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="painel-vazio">Nenhuma parceria registrada.</p>
+        {% endif %}
+    </section>
+
+    <!-- PRODUTOS E SERVIÇOS -->
+    <section id="produtos" class="painel-conteudo">
+        <h2>Produtos e serviços</h2>
+
+        {% if produtos_servicos %}
+            <div class="painel-tabela-container">
+                <table class="painel-tabela">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Empresa</th>
+                            <th>Categoria</th>
+                            <th>Preço</th>
+                            <th>Unidade</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for produto in produtos_servicos %}
+                            <tr>
+                                <td>{{ produto.nome or produto.descricao }}</td>
+                                <td>{{ produto.nome_empresa or produto.id_empresa }}</td>
+                                <td>{{ produto.categoria | categoria }}</td>
+                                <td>
+                                    R$ {{ ("%.2f"|format((produto.preco or 0) / 100)).replace('.', ',') }}
+                                </td>
+                                <td>{{ produto.unidade_medida }}</td>
+                                <td>{{ produto.status }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="painel-vazio">Nenhum produto ou serviço cadastrado.</p>
+        {% endif %}
+    </section>
+
+    <!-- USUÁRIOS -->
+    <section id="usuarios" class="painel-conteudo">
+        <h2>Usuários</h2>
+
+        {% if usuarios %}
+            <div class="painel-tabela-container">
+                <table class="painel-tabela">
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>CNPJ</th>
+                            <th>Empresa</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for usuario in usuarios %}
+                            <tr>
+                                <td>{{ usuario.nome }}</td>
+                                <td>{{ usuario.cnpj | cnpj }}</td>
+                                <td>{{ nomes_empresas.get(usuario.id_empresa, usuario.id_empresa) }}</td>
+                                <td>{{ usuario.status }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="painel-vazio">Nenhum usuário cadastrado.</p>
+        {% endif %}
+    </section>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const abas = document.querySelectorAll(".painel-nav a");
+            const conteudos = document.querySelectorAll(".painel-conteudo");
+
+            function selecionarAba(id) {
+                const conteudoExiste = Array.from(conteudos).some(
+                    conteudo => conteudo.id === id
+                );
+
+                if (!conteudoExiste) {
+                    id = "visao-geral";
+                }
+
+                abas.forEach(aba => {
+                    aba.classList.toggle(
+                        "active",
+                        aba.getAttribute("href") === `#${id}`
+                    );
+                });
+
+                conteudos.forEach(conteudo => {
+                    conteudo.classList.toggle(
+                        "active",
+                        conteudo.id === id
+                    );
+                });
+            }
+
+            abas.forEach(aba => {
+                aba.addEventListener("click", function (event) {
+                    event.preventDefault();
+
+                    const id = this.getAttribute("href").substring(1);
+
+                    selecionarAba(id);
+                });
+            });
+
+            selecionarAba("visao-geral");
+        });
+    </script>
+
+{% endblock %}

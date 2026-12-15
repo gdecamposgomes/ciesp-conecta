@@ -1,0 +1,309 @@
+
+{% extends 'base.html' %}
+
+{% block titulo_completo %}Perfil da Empresa | CIESP Conecta{% endblock %}
+
+{% block main %}
+
+
+<div class="perfil-admin">
+
+    <a href="{{ url_for('admin.empresas') }}" class="perfil-voltar">
+        ← Voltar para empresas
+    </a>
+
+    <div class="perfil-cabecalho">
+
+        <img
+            class="perfil-avatar"
+            src="{{ url_for('geral.imagem_empresa', id=empresa.id) }}"
+            alt="Imagem da empresa"
+        >
+
+        <div>
+            <h1>{{ empresa.nome_fantasia or "Empresa sem nome fantasia" }}</h1>
+
+            <p>{{ empresa.razao_social or "Razão social não informada" }}</p>
+
+            <p>CNPJ: {{ empresa.cnpj or "Não informado" }}</p>
+
+            {% if empresa.status == "Ativo" %}
+                <span class="perfil-selo ativo">Empresa ativa</span>
+            {% else %}
+                <span class="perfil-selo inativo">Empresa inativa</span>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <section class="perfil-secao">
+
+        <h2>Informações cadastrais</h2>
+
+        <div class="perfil-grade">
+
+            <div class="perfil-campo">
+                <strong>ID da empresa</strong>
+                <span>{{ empresa.id }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Nome fantasia</strong>
+                <span>{{ empresa.nome_fantasia or "Não informado" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Razão social</strong>
+                <span>{{ empresa.razao_social or "Não informado" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>CNPJ</strong>
+                <span>{{ empresa.cnpj or "Não informado" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Data de criação</strong>
+                <span>{{ empresa.data_criacao or "Não informado" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Data de registro</strong>
+                <span>{{ empresa.data_registro or "Não informado" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Localidade / DRMD</strong>
+                <span>{{ empresa.nome_drmd or "Não informado" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Status</strong>
+                <span>{{ empresa.status or "Não informado" }}</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="perfil-secao">
+
+        <h2>Todas as categorias</h2>
+
+        {% if empresa.categorias_lista %}
+
+            <div class="perfil-categorias">
+                {% for categoria in empresa.categorias_lista %}
+                    <span class="perfil-categoria">
+                        {{ categoria.replace("_", " ") }}
+                    </span>
+                {% endfor %}
+            </div>
+
+        {% else %}
+
+            <p class="perfil-vazio">Nenhuma categoria cadastrada.</p>
+
+        {% endif %}
+
+    </section>
+
+    <section class="perfil-secao">
+
+        <h2>Informações de associação e atuação</h2>
+
+        <div class="perfil-grade">
+
+            <div class="perfil-campo">
+                <strong>Associada</strong>
+                <span>{{ "Sim" if empresa.associada else "Não" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Empresa buscadora</strong>
+                <span>{{ "Sim" if empresa.buscadora else "Não" }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Empresa fornecedora</strong>
+                <span>{{ "Sim" if empresa.fornecedora else "Não" }}</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="perfil-secao">
+
+        <h2>Contatos</h2>
+
+        <div class="perfil-grade">
+
+            {% for numero in [1, 2, 3] %}
+
+                <div class="perfil-campo">
+                    <strong>Contato {{ numero }}</strong>
+                    <span>
+                        {{ empresa["nome_contato" ~ numero] or "Não informado" }}
+                    </span>
+                </div>
+
+                <div class="perfil-campo">
+                    <strong>Telefone {{ numero }}</strong>
+                    <span>
+                        {{ empresa["telefone" ~ numero] or "Não informado" }}
+                    </span>
+                </div>
+
+                <div class="perfil-campo">
+                    <strong>E-mail {{ numero }}</strong>
+                    <span>
+                        {{ empresa["email" ~ numero] or "Não informado" }}
+                    </span>
+                </div>
+
+                <div class="perfil-campo">
+                    <strong>Preferência de contato {{ numero }}</strong>
+                    <span>
+                        {{ empresa["preferencia_contato" ~ numero] or "Não informado" }}
+                    </span>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </section>
+
+    <section class="perfil-secao">
+
+        <h2>Indicadores da empresa</h2>
+
+        <div class="perfil-grade">
+
+            <div class="perfil-campo">
+                <strong>Total de acessos</strong>
+                <span>{{ empresa.total_acessos or 0 }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Total de conexões</strong>
+                <span>{{ empresa.total_conexoes or 0 }}</span>
+            </div>
+
+            <div class="perfil-campo">
+                <strong>Total de parcerias</strong>
+                <span>{{ empresa.total_parcerias or 0 }}</span>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="perfil-secao">
+
+        <h2>Produtos e serviços cadastrados</h2>
+
+        {% if produtos %}
+
+            <div class="perfil-tabela-wrap">
+                <table class="perfil-tabela">
+
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>Categoria</th>
+                            <th>Descrição</th>
+                            <th>Preço</th>
+                            <th>Unidade</th>
+                            <th>Estoque</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for produto in produtos %}
+                            <tr>
+                                <td>{{ produto.nome or "Não informado" }}</td>
+                                <td>{{ produto.categoria or "Não informado" }}</td>
+                                <td>{{ produto.descricao or "Não informado" }}</td>
+
+                                <td>
+                                    {% if produto.preco is not none %}
+                                        R$ {{ "%.2f"|format(produto.preco / 100) }}
+                                    {% else %}
+                                        Não informado
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ produto.unidade_medida or "Não informado" }}</td>
+
+                                <td>
+                                    {% if produto.categoria == "Serviço" %}
+                                        Não se aplica
+                                    {% else %}
+                                        {{ produto.estoque if produto.estoque is not none else "Não informado" }}
+                                    {% endif %}
+                                </td>
+
+                                <td>{{ produto.status or "Não informado" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        {% else %}
+
+            <p class="perfil-vazio">
+                Esta empresa ainda não possui produtos ou serviços cadastrados.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+    <section class="perfil-secao">
+
+        <h2>Usuários vinculados</h2>
+
+        {% if usuarios %}
+
+            <div class="perfil-tabela-wrap">
+                <table class="perfil-tabela">
+
+                    <thead>
+                        <tr>
+                            <th>Nome</th>
+                            <th>CNPJ de acesso</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for usuario in usuarios %}
+                            <tr>
+                                <td>{{ usuario.nome or "Não informado" }}</td>
+                                <td>{{ usuario.cnpj or "Não informado" }}</td>
+                                <td>{{ usuario.status or "Não informado" }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        {% else %}
+
+            <p class="perfil-vazio">
+                Nenhum usuário vinculado encontrado.
+            </p>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endblock %}

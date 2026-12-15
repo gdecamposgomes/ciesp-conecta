@@ -1,0 +1,195 @@
+
+{% extends "base.html" %}
+
+{% block titulo_completo %}Minhas parcerias | CIESP Conecta{% endblock %}
+
+{% block main %}
+
+
+<div class="parcerias-container">
+
+    <header class="parcerias-cabecalho">
+        <h1>Gerenciar parcerias</h1>
+        <p>Acompanhe as solicitações recebidas e enviadas pela sua empresa.</p>
+    </header>
+
+    <section class="parcerias-secao">
+
+        <h2>Solicitações recebidas</h2>
+
+        {% set recebidas = parcerias|selectattr("recebida")|list %}
+
+        {% if recebidas %}
+
+            <div class="parcerias-lista">
+
+                {% for parceria in recebidas %}
+
+                    <article class="parceria-card">
+
+                        <div class="parceria-card-cabecalho">
+                            <h3>{{ parceria.produto or "Parceria" }}</h3>
+                            <span class="parceria-status" data-status="{{ parceria.status | lower }}">{{ parceria.status }}</span>
+                        </div>
+
+                        <div class="parceria-card-dados">
+
+                            <div class="parceria-dado">
+                                <span>Empresa solicitante</span>
+                                <strong>{{ parceria.nome_cliente }}</strong>
+                            </div>
+
+                            <div class="parceria-dado">
+                                <span>Empresa fornecedora</span>
+                                <strong>{{ parceria.nome_fornecedor }}</strong>
+                            </div>
+
+                            <div class="parceria-dado">
+                                <span>Valor</span>
+                                <strong>
+                                    R$ {{ "%.2f"|format((parceria.valor or 0) / 100) }}
+                                </strong>
+                            </div>
+
+                            <div class="parceria-dado">
+                                <span>Tipo de solicitação</span>
+                                <strong>Recebida</strong>
+                            </div>
+
+                        </div>
+
+                        {% if parceria.status == "Pendente" %}
+
+                            <div class="parceria-card-acoes">
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('empresa.fechar_parceria', id=parceria.id) }}"
+                                    onsubmit="return confirm('Deseja aceitar esta solicitação de parceria?');"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="parceria-botao parceria-aceitar"
+                                    >
+                                        Aceitar solicitação
+                                    </button>
+                                </form>
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('empresa.recusar_parceria', id=parceria.id) }}"
+                                    onsubmit="return confirm('Deseja recusar esta solicitação de parceria?');"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="parceria-botao parceria-recusar"
+                                    >
+                                        Recusar
+                                    </button>
+                                </form>
+
+                            </div>
+
+                        {% endif %}
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="parcerias-vazio">
+                <p>Sua empresa ainda não recebeu solicitações de parceria.</p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+    <section class="parcerias-secao">
+
+        <h2>Solicitações enviadas</h2>
+
+        {% set enviadas = parcerias|selectattr("enviada")|list %}
+
+        {% if enviadas %}
+
+            <div class="parcerias-lista">
+
+                {% for parceria in enviadas %}
+
+                    <article class="parceria-card">
+
+                        <div class="parceria-card-cabecalho">
+                            <h3>{{ parceria.produto or "Parceria" }}</h3>
+                            <span class="parceria-status" data-status="{{ parceria.status | lower }}">{{ parceria.status }}</span>
+                        </div>
+
+                        <div class="parceria-card-dados">
+
+                            <div class="parceria-dado">
+                                <span>Empresa fornecedora</span>
+                                <strong>{{ parceria.nome_fornecedor }}</strong>
+                            </div>
+
+                            <div class="parceria-dado">
+                                <span>Empresa solicitante</span>
+                                <strong>{{ parceria.nome_cliente }}</strong>
+                            </div>
+
+                            <div class="parceria-dado">
+                                <span>Valor</span>
+                                <strong>
+                                    R$ {{ "%.2f"|format((parceria.valor or 0) / 100) }}
+                                </strong>
+                            </div>
+
+                            <div class="parceria-dado">
+                                <span>Tipo de solicitação</span>
+                                <strong>Enviada</strong>
+                            </div>
+
+                        </div>
+
+                        {% if parceria.status == "Pendente" %}
+
+                            <div class="parceria-card-acoes">
+
+                                <form
+                                    method="POST"
+                                    action="{{ url_for('empresa.cancelar_parceria', id=parceria.id) }}"
+                                    onsubmit="return confirm('Deseja cancelar esta solicitação?');"
+                                >
+                                    <button
+                                        type="submit"
+                                        class="parceria-botao parceria-cancelar"
+                                    >
+                                        Cancelar solicitação
+                                    </button>
+                                </form>
+
+                            </div>
+
+                        {% endif %}
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="parcerias-vazio">
+                <p>Sua empresa ainda não enviou solicitações de parceria.</p>
+            </div>
+
+        {% endif %}
+
+    </section>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,271 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Perfil da Empresa{% endblock %}
+
+{% block main %}
+
+<!-- ====================================================== -->
+<!-- NAVBAR                                                 -->
+<!-- ====================================================== -->
+
+<!-- ====================================================== -->
+<!-- ESTILIZAÇÃO DA PÁGINA DE PERFIL                         -->
+<!-- ====================================================== -->
+
+
+<!-- ====================================================== -->
+<!-- CONTEÚDO PRINCIPAL DO PERFIL                            -->
+<!-- ====================================================== -->
+
+<div class="perfil-empresa">
+
+    <!-- Cabeçalho e ações principais -->
+
+    <div class="perfil-header">
+
+        <div class="perfil-titulo">
+            <h1>Perfil da Empresa</h1>
+            <p>Consulte e gerencie as informações da sua empresa.</p>
+        </div>
+
+        <div class="perfil-acoes">
+
+            <a class="perfil-btn perfil-btn-editar"
+               href="{{ url_for('empresa.editar_perfil') }}">
+                <img src="{{ url_for('geral.icone', nome='editar') }}" alt="Editar perfil"> Editar perfil
+            </a>
+
+            <a class="perfil-btn perfil-btn-produtos"
+               href="{{ url_for('empresa.meus_produtos_servicos') }}">
+                <img src="{{ url_for('geral.icone', nome='produtos-servicos') }}" alt="Gerenciar meus produtos"> Gerenciar meus produtos e serviços
+            </a>
+
+            {% if session.get('adicionar_usuarios') %}
+            <a class="perfil-btn perfil-btn-usuario"
+               href="{{ url_for('empresa.cadastro_usuario') }}">
+                <img src="{{ url_for('geral.icone', nome='adicionar') }}" alt=""> Cadastrar usuário
+            </a>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- Informações da empresa -->
+
+    <div class="perfil-grid">
+
+        <section class="perfil-card">
+
+            <h2><img class="icone-titulo" src="{{ url_for('geral.icone', nome='empresa') }}" alt="">  Dados da empresa</h2>
+
+            <div class="perfil-info-grid">
+
+                <div class="perfil-info">
+                    <label>Nome fantasia</label>
+                    <p>{{ dados.nome_fantasia or 'Não informado' }}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>Razão social</label>
+                    <p>{{ dados.razao_social or 'Não informado' }}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>CNPJ</label>
+                    <p>{{ (dados.cnpj | cnpj) if dados.cnpj else 'Não informado' }}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>Localidade (DRMD)</label>
+                    <p>{{ dados.nome_drmd or 'Não informado' }}</p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- E-mails -->
+
+        <section class="perfil-card">
+
+            <h2><img class="icone-titulo" src="{{ url_for('geral.icone', nome='info') }}" alt="">  E-mails</h2>
+
+            <div class="perfil-info-grid">
+
+                <div class="perfil-info">
+                    <label>E-mail 1</label>
+                    <p>{% if dados.email1 %}<a href="mailto:{{ dados.email1 }}">{{ dados.email1 }}</a>{% else %}Não informado{% endif %}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>E-mail 2</label>
+                    <p>{% if dados.email2 %}<a href="mailto:{{ dados.email2 }}">{{ dados.email2 }}</a>{% else %}Não informado{% endif %}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>E-mail 3</label>
+                    <p>{% if dados.email3 %}<a href="mailto:{{ dados.email3 }}">{{ dados.email3 }}</a>{% else %}Não informado{% endif %}</p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Contatos -->
+
+        <section class="perfil-card perfil-card-destaque">
+
+            <h2><img class="icone-titulo" src="{{ url_for('geral.icone', nome='telefone') }}" alt="">  Contatos da empresa</h2>
+
+            <div class="perfil-contatos">
+
+                <div class="perfil-contato">
+
+                    <h3>Contato 1</h3>
+
+                    <div class="perfil-info">
+                        <label>Telefone</label>
+                        <p>{% if dados.telefone1 %}<a href="tel:+{{ dados.telefone1 | telefone_link }}">{{ dados.telefone1 }}</a>{% else %}Não informado{% endif %}</p>
+                    </div>
+
+                    <div class="perfil-info">
+                        <label>Preferência de contato</label>
+                        <p>{{ (dados.preferencia_contato1 | preferencia_contato) if dados.preferencia_contato1 else 'Não informado' }}</p>
+                    </div>
+
+                    <div class="perfil-info">
+                        <label>Tratar com</label>
+                        <p>{{ dados.nome_contato1 or 'Não informado' }}</p>
+                    </div>
+
+                </div>
+
+                <div class="perfil-contato">
+
+                    <h3>Contato 2</h3>
+
+                    <div class="perfil-info">
+                        <label>Telefone</label>
+                        <p>{% if dados.telefone2 %}<a href="tel:+{{ dados.telefone2 | telefone_link }}">{{ dados.telefone2 }}</a>{% else %}Não informado{% endif %}</p>
+                    </div>
+
+                    <div class="perfil-info">
+                        <label>Preferência de contato</label>
+                        <p>{{ (dados.preferencia_contato2 | preferencia_contato) if dados.preferencia_contato2 else 'Não informado' }}</p>
+                    </div>
+
+                    <div class="perfil-info">
+                        <label>Tratar com</label>
+                        <p>{{ dados.nome_contato2 or 'Não informado' }}</p>
+                    </div>
+
+                </div>
+
+                <div class="perfil-contato">
+
+                    <h3>Contato 3</h3>
+
+                    <div class="perfil-info">
+                        <label>Telefone</label>
+                        <p>{% if dados.telefone3 %}<a href="tel:+{{ dados.telefone3 | telefone_link }}">{{ dados.telefone3 }}</a>{% else %}Não informado{% endif %}</p>
+                    </div>
+
+                    <div class="perfil-info">
+                        <label>Preferência de contato</label>
+                        <p>{{ (dados.preferencia_contato3 | preferencia_contato) if dados.preferencia_contato3 else 'Não informado' }}</p>
+                    </div>
+
+                    <div class="perfil-info">
+                        <label>Tratar com</label>
+                        <p>{{ dados.nome_contato3 or 'Não informado' }}</p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Outras informações -->
+
+        <section class="perfil-card">
+
+            <h2><img class="icone-titulo" src="{{ url_for('geral.icone', nome='info') }}" alt="">  Outras informações</h2>
+
+            <div class="perfil-info-grid">
+
+                <div class="perfil-info">
+                    <label>Categoria</label>
+                    <p>
+                        {% if dados.categorias %}
+                            <span class="tags">{% for c in dados.categorias | tags %}<span class="tag">{{ c | categoria }}</span>{% endfor %}</span>
+                        {% else %}Não informado{% endif %}
+                    </p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>Associada</label>
+                    <p>{{ 'Sim' if dados.associada else 'Não' }}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>Buscadora</label>
+                    <p>{{ 'Sim' if dados.buscadora else 'Não' }}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>Fornecedora</label>
+                    <p>{{ 'Sim' if dados.fornecedora else 'Não' }}</p>
+                </div>
+
+                <div class="perfil-info">
+                    <label>Status</label>
+                    <p>
+                        <span class="perfil-status">
+                            {{ dados.status or 'Não informado' }}
+                        </span>
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- Indicadores -->
+
+        <section class="perfil-card">
+
+            <h2><img class="icone-titulo" src="{{ url_for('geral.icone', nome='organizar') }}" alt="">  Indicadores da empresa</h2>
+
+            <div class="perfil-indicadores">
+
+                <div class="perfil-indicador">
+                    <strong>{{ dados.total_acessos or 0 }}</strong>
+                    <span>Total de acessos</span>
+                </div>
+
+                <div class="perfil-indicador">
+                    <strong>{{ dados.total_conexoes or 0 }}</strong>
+                    <span>Total de conexões</span>
+                </div>
+
+                <div class="perfil-indicador">
+                    <strong>{{ dados.total_parcerias or 0 }}</strong>
+                    <span>Total de parcerias</span>
+                </div>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+<!-- ====================================================== -->
+<!-- FIM DO CONTEÚDO DO PERFIL                              -->
+<!-- ====================================================== -->
+
+{% endblock %}

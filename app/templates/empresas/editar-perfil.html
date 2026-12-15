@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+
+{% block title %}Editar perfil da empresa{% endblock %}
+
+{% block main %}
+
+<div class="editar-perfil">
+
+    <div class="page-title">
+        <h1>Editar dados da empresa</h1>
+        <p>Atualize as informações cadastrais da sua empresa. As alterações serão salvas na plataforma.</p>
+    </div>
+
+    {% if empresa %}
+
+    <div class="form-container">
+
+        <div id="mensagem" class="message" role="alert"></div>
+
+        <form id="form-editar" novalidate>
+
+            <h2 class="section-title">Informações da empresa</h2>
+
+            <div class="form-grid">
+
+                <div class="form-group full">
+                    <label for="foto_empresa">Foto da empresa</label>
+
+                    <div class="foto-container">
+                        <div class="foto-preview" id="foto-preview">
+                            <img src="{{ url_for('geral.imagem_empresa', id=empresa.id) }}" alt="Foto atual da empresa">
+                        </div>
+
+                        <input type="file" id="foto_empresa" name="foto_empresa" accept="image/png,image/jpeg,image/webp">
+
+                        <span class="help-text">Imagem PNG, JPG ou WEBP de até 5 MB. Deixe vazio para manter a foto atual.</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="nome_fantasia">Nome fantasia</label>
+                    <input type="text" id="nome_fantasia" name="nome_fantasia" value="{{ empresa.nome_fantasia or '' }}" maxlength="255" minlength="2" autocomplete="organization" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="razao_social">Razão social</label>
+                    <input type="text" id="razao_social" name="razao_social" value="{{ empresa.razao_social or '' }}" maxlength="255" minlength="2" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="cnpj">CNPJ</label>
+                    <input type="text" id="cnpj" value="{{ (empresa.cnpj | cnpj) if empresa.cnpj else '' }}" readonly>
+                    <span class="help-text">O CNPJ não pode ser alterado.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="nome_drmd">Localidade (DRMD)</label>
+                    <input type="text" id="nome_drmd" name="nome_drmd" value="{{ empresa.nome_drmd or 'Rio Claro' }}" maxlength="255">
+                </div>
+
+                    <div class="form-group">
+                        <label for="email1">E-mail</label>
+                        <input type="email" id="email1" name="email1" value="{{ empresa.email1 or '' }}" maxlength="254" autocomplete="email" placeholder="exemplo@empresa.com.br" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email2">E-mail secundário</label>
+                        <input type="email" id="email2" name="email2" value="{{ empresa.email2 or '' }}" maxlength="254" autocomplete="email" placeholder="exemplo@empresa.com.br">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email3">E-mail terciário</label>
+                        <input type="email" id="email3" name="email3" value="{{ empresa.email3 or '' }}" maxlength="254" autocomplete="email" placeholder="exemplo@empresa.com.br">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="telefone1">Telefone</label>
+                        <input type="tel" id="telefone1" name="telefone1" value="{{ empresa.telefone1 or '' }}" inputmode="tel" maxlength="15" placeholder="(00) 00000-0000" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nome_contato1">Tratar com</label>
+                        <input type="text" id="nome_contato1" name="nome_contato1" value="{{ empresa.nome_contato1 or '' }}" maxlength="100" placeholder="Ex.: Ana Costa (Financeiro)" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preferencia_contato1">Preferência de contato</label>
+                        <select id="preferencia_contato1" name="preferencia_contato1" required>
+                            
+                            <option value="ligacao" {{ 'selected' if empresa.preferencia_contato1 == 'ligacao' }}>Ligação</option>
+                            <option value="whatsapp" {{ 'selected' if empresa.preferencia_contato1 == 'whatsapp' }}>WhatsApp</option>
+                            <option value="ambos" {{ 'selected' if empresa.preferencia_contato1 == 'ambos' }}>Ligação e WhatsApp</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="telefone2">Telefone secundário</label>
+                        <input type="tel" id="telefone2" name="telefone2" value="{{ empresa.telefone2 or '' }}" inputmode="tel" maxlength="15" placeholder="(00) 00000-0000">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nome_contato2">Tratar com (contato2)</label>
+                        <input type="text" id="nome_contato2" name="nome_contato2" value="{{ empresa.nome_contato2 or '' }}" maxlength="100" placeholder="Ex.: Ana Costa (Financeiro)">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preferencia_contato2">Preferência de contato (2)</label>
+                        <select id="preferencia_contato2" name="preferencia_contato2">
+                            <option value="">Ligação (padrão)</option>
+                            <option value="ligacao" {{ 'selected' if empresa.preferencia_contato2 == 'ligacao' }}>Ligação</option>
+                            <option value="whatsapp" {{ 'selected' if empresa.preferencia_contato2 == 'whatsapp' }}>WhatsApp</option>
+                            <option value="ambos" {{ 'selected' if empresa.preferencia_contato2 == 'ambos' }}>Ligação e WhatsApp</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="telefone3">Telefone terciário</label>
+                        <input type="tel" id="telefone3" name="telefone3" value="{{ empresa.telefone3 or '' }}" inputmode="tel" maxlength="15" placeholder="(00) 00000-0000">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="nome_contato3">Tratar com (contato3)</label>
+                        <input type="text" id="nome_contato3" name="nome_contato3" value="{{ empresa.nome_contato3 or '' }}" maxlength="100" placeholder="Ex.: Ana Costa (Financeiro)">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="preferencia_contato3">Preferência de contato (3)</label>
+                        <select id="preferencia_contato3" name="preferencia_contato3">
+                            <option value="">Ligação (padrão)</option>
+                            <option value="ligacao" {{ 'selected' if empresa.preferencia_contato3 == 'ligacao' }}>Ligação</option>
+                            <option value="whatsapp" {{ 'selected' if empresa.preferencia_contato3 == 'whatsapp' }}>WhatsApp</option>
+                            <option value="ambos" {{ 'selected' if empresa.preferencia_contato3 == 'ambos' }}>Ligação e WhatsApp</option>
+                        </select>
+                    </div>
+
+                <div class="form-group full">
+                    <label>Associação</label>
+                    <div class="association-info">{{ 'Associada' if empresa.associada else 'Não associada' }}</div>
+                    <span class="help-text">A situação de associação é administrada pela plataforma.</span>
+                </div>
+
+                {% if empresa.associada %}
+                <div class="form-group full">
+                    <label>Atuação da empresa</label>
+
+                    <div class="checkbox-group">
+                        <label class="checkbox-option">
+                            <input type="checkbox" id="buscadora" name="buscadora" {% if empresa.buscadora %}checked{% endif %}>
+                            Buscadora
+                        </label>
+
+                        <label class="checkbox-option">
+                            <input type="checkbox" id="fornecedora" name="fornecedora" {% if empresa.fornecedora %}checked{% endif %}>
+                            Fornecedora
+                        </label>
+                    </div>
+                </div>
+                {% endif %}
+
+            </div>
+
+            <h2 class="section-title section-title-espaco">Categorias</h2>
+
+            <p class="help-text">Marque todas as categorias que representam a atuação da sua empresa.</p>
+
+            {% set marcadas = empresa.categorias | tags %}
+
+            <div class="categorias-container">
+                {% for grupo, itens in categorias_empresa %}
+                <fieldset class="grupo-categorias">
+                    <legend>{{ grupo }}</legend>
+                    <div class="lista-categorias">
+                        {% for item in itens %}
+                        <label class="categoria-item"><input type="checkbox" name="categoria" value="{{ item }}" {{ 'checked' if item in marcadas }}> {{ item }}</label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                {% endfor %}
+            </div>
+
+            <h2 class="section-title section-title-espaco">Alterar senha</h2>
+
+            <div class="form-group">
+                <label for="senha">Nova senha</label>
+                <input type="password" id="senha" name="senha" placeholder="Digite uma nova senha" autocomplete="new-password" minlength="6" maxlength="128">
+                <span class="help-text">Deixe este campo vazio para manter sua senha atual. A alteração será aplicada somente ao usuário conectado.</span>
+            </div>
+
+            <div class="form-actions">
+                <a href="{{ url_for('empresa.perfil') }}" class="btn-secondary">Cancelar</a>
+                <button type="submit" class="btn-primary" id="btn-confirmar">Confirmar alterações</button>
+            </div>
+
+        </form>
+
+    </div>
+
+    {% else %}
+
+    <div class="form-container">
+        <h2>Empresa não encontrada</h2>
+        <p>Não foi possível localizar os dados da empresa.</p>
+    </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+    const form = document.getElementById("form-editar");
+    const mensagem = document.getElementById("mensagem");
+    const botao = document.getElementById("btn-confirmar");
+
+    function mostrarMensagem(texto, tipo) {
+        mensagem.className = "message " + tipo;
+        mensagem.textContent = texto;
+        mensagem.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function formatarTelefone(telefone) {
+        const numeros = String(telefone).replace(/\D/g, "").substring(0, 11);
+
+        if (numeros.length === 0) return "";
+        if (numeros.length <= 2) return "(" + numeros;
+        if (numeros.length <= 6) return "(" + numeros.substring(0, 2) + ") " + numeros.substring(2);
+
+        const corte = numeros.length === 11 ? 7 : 6;
+
+        return "(" + numeros.substring(0, 2) + ") " +
+            numeros.substring(2, corte) + "-" + numeros.substring(corte);
+    }
+
+    [1, 2, 3].forEach(function(i) {
+        const campo = document.getElementById("telefone" + i);
+
+        if (!campo) return;
+
+        campo.value = formatarTelefone(campo.value);
+
+        campo.addEventListener("input", function() {
+            campo.value = formatarTelefone(campo.value);
+        });
+    });
+
+    // Pré-visualização da imagem selecionada.
+    const campoFoto = document.getElementById("foto_empresa");
+    const fotoPreview = document.getElementById("foto-preview");
+
+    if (campoFoto) {
+        campoFoto.addEventListener("change", function() {
+            const arquivo = this.files[0];
+
+            if (!arquivo) return;
+
+            if (!arquivo.type.startsWith("image/")) {
+                campoFoto.value = "";
+                mostrarMensagem("Selecione um arquivo de imagem válido.", "error");
+                return;
+            }
+
+            const imagem = document.createElement("img");
+            imagem.src = URL.createObjectURL(arquivo);
+            imagem.alt = "Pré-visualização da foto da empresa";
+
+            fotoPreview.replaceChildren(imagem);
+        });
+    }
+
+    function validarCampos() {
+        const nomeContato = /^[\p{L}\p{N}][\p{L}\p{N} .,'()\/&-]*$/u;
+
+        for (const i of [1, 2, 3]) {
+            const telefone = document.getElementById("telefone" + i);
+            const nome = document.getElementById("nome_contato" + i);
+
+            telefone.setCustomValidity("");
+            nome.setCustomValidity("");
+
+            const digitos = telefone.value.replace(/\D/g, "").length;
+
+            if ((i === 1 || telefone.value.trim()) && (digitos < 10 || digitos > 11)) {
+                telefone.setCustomValidity("Informe um telefone válido, com DDD (10 ou 11 números).");
+            }
+
+            if (nome.value.trim() && (!nomeContato.test(nome.value.trim()) || nome.value.includes("@"))) {
+                nome.setCustomValidity("Informe somente o nome do contato, sem e-mail.");
+            }
+        }
+
+        return form.reportValidity();
+    }
+
+    form.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        mensagem.className = "message";
+        mensagem.textContent = "";
+
+        if (!validarCampos()) return;
+
+        if (!document.querySelector('input[name="categoria"]:checked')) {
+            mostrarMensagem("Selecione pelo menos uma categoria.", "error");
+            return;
+        }
+
+        if (!confirm("Tem certeza de que deseja confirmar as alterações?")) return;
+
+        const dados = new FormData(form);
+
+        if (!dados.get("senha")) {
+            dados.delete("senha");
+        }
+
+        botao.disabled = true;
+        botao.textContent = "Salvando...";
+
+        try {
+            const resposta = await fetch("{{ url_for('empresa.editar_perfil') }}", {
+                method: "PUT",
+                body: dados
+            });
+
+            if (resposta.redirected) {
+                window.location.href = "{{ url_for('geral.index') }}";
+                return;
+            }
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                mostrarMensagem(resultado.mensagem || "Não foi possível atualizar os dados.", "error");
+                return;
+            }
+
+            mostrarMensagem(resultado.mensagem || "Dados atualizados com sucesso!", "success");
+
+            setTimeout(function() {
+                window.location.href = "{{ url_for('empresa.perfil') }}";
+            }, 1200);
+
+        } catch (erro) {
+            mostrarMensagem("Erro de conexão. Tente novamente.", "error");
+        } finally {
+            botao.disabled = false;
+            botao.textContent = "Confirmar alterações";
+        }
+    });
+</script>
+
+{% endblock %}

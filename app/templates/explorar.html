@@ -1,0 +1,653 @@
+
+{% extends 'base.html' %}
+
+{% block titulo_completo %}CIESP Conecta{% endblock %}
+
+{% block main %}
+
+
+<div class="explorar-container">
+
+    {% if modo == "pesquisa" %}
+
+        <h1>Explorar</h1>
+
+        <p class="explorar-descricao">
+            Encontre empresas, produtos e serviços de outras empresas.
+        </p>
+
+        <form class="explorar-form" method="GET" action="{{ url_for('geral.explorar') }}">
+
+            <input
+                type="search"
+                name="q"
+                placeholder="Pesquisar empresas, produtos ou serviços..."
+                value="{{ pesquisa }}"
+            >
+
+            <select name="tipo">
+                <option value="todos" {% if tipo == "todos" %}selected{% endif %}>Todos</option>
+                <option value="empresas" {% if tipo == "empresas" %}selected{% endif %}>Empresas</option>
+                <option value="produtos" {% if tipo == "produtos" %}selected{% endif %}>Produtos e serviços</option>
+            </select>
+
+            <button type="submit">Pesquisar</button>
+
+        </form>
+
+        {% if tipo in ("todos", "empresas") %}
+
+            <section class="explorar-secao">
+                <h2>Empresas</h2>
+
+                {% if empresas %}
+                    <div class="explorar-lista">
+
+                        {% for empresa in empresas %}
+
+                            {% set categorias_lista = (empresa.categorias or "").split(",")|map("trim")|reject("equalto", "")|list %}
+
+                            <article class="explorar-card" data-id-empresa="{{ empresa.id }}">
+
+                                <h3>{{ empresa.nome_fantasia }}</h3>
+
+                                <p>
+                                    <strong>Razão social:</strong>
+                                    {{ empresa.razao_social }}
+                                </p>
+
+                                <p><strong>Categorias:</strong></p>
+
+                                {% if categorias_lista %}
+                                    <div class="categorias-tags" id="categorias-empresa-{{ empresa.id }}">
+
+                                        {% for categoria in categorias_lista %}
+                                            <span class="categoria-tag {% if loop.index > 4 %}categoria-extra{% endif %}">
+                                                {{ categoria|lower|replace("_", " ")|replace(" e ", " & ")|title }}
+                                            </span>
+                                        {% endfor %}
+
+                                        {% if categorias_lista|length > 4 %}
+                                            <button type="button" class="categoria-expandir" onclick="alternarCategorias(this)">
+                                                ...
+                                            </button>
+                                        {% endif %}
+
+                                    </div>
+                                {% else %}
+                                    <p class="categoria">Não informado</p>
+                                {% endif %}
+
+                                <p>
+                                    <strong>Localização:</strong>
+                                    {{ empresa.nome_drmd or "Não informado" }}
+                                </p>
+
+                                <div class="explorar-acoes">
+                                    <form method="POST" action="{{ url_for('geral.conectar_empresa', id=empresa.id) }}">
+                                        <button type="submit" class="botao">Conectar</button>
+                                    </form>
+                                </div>
+
+                            </article>
+
+                        {% endfor %}
+
+                    </div>
+                {% else %}
+                    <div class="explorar-vazio">Nenhuma empresa encontrada.</div>
+                {% endif %}
+            </section>
+
+        {% endif %}
+
+        {% if tipo in ("todos", "produtos") %}
+
+            <section class="explorar-secao">
+
+                <h2>Produtos e serviços</h2>
+
+                {% set so_produtos = produtos|rejectattr("categoria", "equalto", "Serviço")|list %}
+                {% set so_servicos = produtos|selectattr("categoria", "equalto", "Serviço")|list %}
+
+                <div class="abas" data-aba-ativa="produtos">
+
+                    <div class="abas-botoes" role="tablist">
+                        <button type="button" class="aba-botao ativa" role="tab" aria-selected="true" data-aba="produtos" onclick="trocarAba(this)">Produtos</button>
+                        <button type="button" class="aba-botao" role="tab" aria-selected="false" data-aba="servicos" onclick="trocarAba(this)">Serviços</button>
+                    </div>
+
+                    <div class="explorar-lista">
+
+                        {% for produto in produtos %}
+
+                            <article class="explorar-card" data-aba="{{ 'servicos' if produto.categoria == 'Serviço' else 'produtos' }}" data-id-produto="{{ produto.id }}">
+
+                                <img
+                                    class="explorar-imagem-produto"
+                                    src="{{ url_for('geral.imagem_produto_servico', id=produto.id) }}"
+                                    alt="Imagem de {{ produto.nome }}"
+                                    loading="lazy"
+                                >
+
+                                <h3>{{ produto.nome }}</h3>
+
+                                <p>{{ produto.descricao }}</p>
+
+                                <p class="categoria">
+                                    Categoria: {{ produto.categoria or "Não informada" }}
+                                </p>
+
+                                <p>
+                                    <strong>Empresa:</strong>
+                                    {{ produto.nome_fantasia }}
+                                </p>
+
+                                <div class="explorar-acoes">
+                                    <a class="botao" href="{{ url_for('geral.produto_servico', id=produto.id) }}">
+                                        Ver produto
+                                    </a>
+                                </div>
+
+                            </article>
+
+                        {% endfor %}
+
+                    </div>
+
+                    {% if not so_produtos %}
+                        <div class="explorar-vazio" data-aba="produtos">
+                            Nenhum produto encontrado.
+                        </div>
+                    {% endif %}
+
+                    {% if not so_servicos %}
+                        <div class="explorar-vazio" data-aba="servicos">
+                            Nenhum serviço encontrado.
+                        </div>
+                    {% endif %}
+
+                </div>
+
+            </section>
+
+        {% endif %}
+
+    {% elif modo == "perfil" %}
+
+        <a class="explorar-voltar" href="{{ url_for('geral.explorar') }}">
+            <img class="icone-inline" src="{{ url_for('geral.icone', nome='home') }}" alt=""> Voltar para explorar
+        </a>
+
+        {% set categorias_lista = (empresa.categorias or "").split(",")|map("trim")|reject("equalto", "")|list %}
+
+        <div class="explorar-detalhes" data-id-empresa="{{ empresa.id }}">
+
+            <h1>{{ empresa.nome_fantasia }}</h1>
+
+            <h3>{{ empresa.razao_social }}</h3>
+
+            <p><strong>Categorias:</strong></p>
+
+            {% if categorias_lista %}
+
+                <div class="categorias-tags" id="categorias-perfil-{{ empresa.id }}">
+
+                    {% for categoria in categorias_lista %}
+                        <span class="categoria-tag {% if loop.index > 4 %}categoria-extra{% endif %}">
+                            {{ categoria|lower|replace("_", " ")|replace(" e ", " & ")|title }}
+                        </span>
+                    {% endfor %}
+
+                    {% if categorias_lista|length > 4 %}
+                        <button type="button" class="categoria-expandir" onclick="alternarCategorias(this)">
+                            ...
+                        </button>
+                    {% endif %}
+
+                </div>
+
+            {% else %}
+                <p class="categoria">Não informado</p>
+            {% endif %}
+
+            <p>
+                <strong>Localização:</strong>
+                {{ empresa.nome_drmd or "Não informado" }}
+            </p>
+
+            <p>
+                <strong>Empresa associada:</strong>
+                {% if empresa.associada %}
+                    Sim
+                {% else %}
+                    Não informado
+                {% endif %}
+            </p>
+
+            <div class="perfil-acoes-publicas">
+
+                <form
+                    method="POST"
+                    action="{{ url_for('empresa.efetuar_parceria_geral', id_empresa=empresa.id) }}"
+                    onsubmit="return confirmarSolicitacaoParceria(this)"
+                    class="formulario-parceria"
+                >
+                    <button type="submit" class="botao botao-parceria">
+                        Efetuar parceria
+                    </button>
+                </form>
+
+                <button
+                    class="botao botao-secundario"
+                    type="button"
+                    data-id-empresa="{{ empresa.id }}"
+                    onclick="abrirModalParceria(this)"
+                >
+                    Ver contatos
+                </button>
+
+            </div>
+
+        </div>
+
+        <section class="explorar-secao">
+
+            <h2>Produtos e serviços oferecidos</h2>
+
+            {% set so_produtos = produtos|rejectattr("categoria", "equalto", "Serviço")|list %}
+            {% set so_servicos = produtos|selectattr("categoria", "equalto", "Serviço")|list %}
+
+            <div class="abas" data-aba-ativa="produtos">
+
+                <div class="abas-botoes" role="tablist">
+                    <button type="button" class="aba-botao ativa" role="tab" aria-selected="true" data-aba="produtos" onclick="trocarAba(this)">Produtos</button>
+                    <button type="button" class="aba-botao" role="tab" aria-selected="false" data-aba="servicos" onclick="trocarAba(this)">Serviços</button>
+                </div>
+
+                <div class="explorar-lista">
+
+                    {% for produto in produtos %}
+
+                        <article class="explorar-card perfil-produto" data-aba="{{ 'servicos' if produto.categoria == 'Serviço' else 'produtos' }}" data-id-produto="{{ produto.id }}">
+
+                            <img
+                                class="explorar-imagem-produto"
+                                src="{{ url_for('geral.imagem_produto_servico', id=produto.id) }}"
+                                alt="Imagem de {{ produto.nome }}"
+                                loading="lazy"
+                            >
+
+                            <h3>{{ produto.nome }}</h3>
+
+                            <p>{{ produto.descricao }}</p>
+
+                            <p class="categoria">
+                                Categoria: {{ produto.categoria or "Não informada" }}
+                            </p>
+
+                            <p>
+                                <strong>Preço:</strong>
+                                {% if produto.preco is not none %}
+                                    R$ {{ "%.2f"|format(produto.preco / 100) }}
+                                    {% if produto.unidade_medida %}
+                                        / {{ produto.unidade_medida }}
+                                    {% endif %}
+                                {% else %}
+                                    Não informado
+                                {% endif %}
+                            </p>
+
+                            <a class="botao" href="{{ url_for('geral.produto_servico', id=produto.id) }}">
+                                Ver detalhes
+                            </a>
+
+                        </article>
+
+                    {% endfor %}
+
+                </div>
+
+                {% if not so_produtos %}
+                    <div class="explorar-vazio" data-aba="produtos">
+                        Esta empresa ainda não possui produtos cadastrados.
+                    </div>
+                {% endif %}
+
+                {% if not so_servicos %}
+                    <div class="explorar-vazio" data-aba="servicos">
+                        Esta empresa ainda não possui serviços cadastrados.
+                    </div>
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        <div class="modal-parceria" id="modalParceria" onclick="fecharModalFundo(event)">
+
+            <div class="modal-parceria-conteudo">
+
+                <div class="modal-parceria-cabecalho">
+                    <h2>Contatos da empresa</h2>
+
+                    <button type="button" class="modal-fechar" onclick="fecharModalParceria()" aria-label="Fechar">
+                        &times;
+                    </button>
+                </div>
+
+                <p class="modal-descricao">
+                    Entre em contato com
+                    <strong>{{ empresa.nome_fantasia }}</strong>
+                    utilizando um dos canais disponibilizados pela empresa.
+                </p>
+
+                <div class="contatos-lista">
+
+                    {% if empresa.telefone1 or empresa.nome_contato1 or empresa.preferencia_contato1 %}
+
+                        <article class="contato-item">
+                            <h3>Contato 1</h3>
+
+                            {% if empresa.nome_contato1 %}
+                                <p><strong>Responsável:</strong> {{ empresa.nome_contato1 }}</p>
+                            {% endif %}
+
+                            {% if empresa.telefone1 %}
+                                <p><strong>Telefone:</strong></p>
+                                <a class="contato-telefone" href="tel:+{{ empresa.telefone1 | telefone_link }}">
+                                    {{ empresa.telefone1 }}
+                                </a>
+                                {% if empresa.preferencia_contato1 in ('whatsapp', 'ambos') %}
+                                    <a class="contato-telefone contato-whatsapp" href="https://wa.me/{{ empresa.telefone1 | telefone_link }}" target="_blank" rel="noopener">WhatsApp</a>
+                                {% endif %}
+                            {% endif %}
+
+                            {% if empresa.preferencia_contato1 %}
+                                <p>
+                                    <strong>Preferência:</strong><br>
+                                    <span class="contato-preferencia">{{ empresa.preferencia_contato1 | preferencia_contato }}</span>
+                                </p>
+                            {% endif %}
+                        </article>
+
+                    {% endif %}
+
+                    {% if empresa.telefone2 or empresa.nome_contato2 or empresa.preferencia_contato2 %}
+
+                        <article class="contato-item">
+                            <h3>Contato 2</h3>
+
+                            {% if empresa.nome_contato2 %}
+                                <p><strong>Responsável:</strong> {{ empresa.nome_contato2 }}</p>
+                            {% endif %}
+
+                            {% if empresa.telefone2 %}
+                                <p><strong>Telefone:</strong></p>
+                                <a class="contato-telefone" href="tel:+{{ empresa.telefone2 | telefone_link }}">
+                                    {{ empresa.telefone2 }}
+                                </a>
+                                {% if empresa.preferencia_contato2 in ('whatsapp', 'ambos') %}
+                                    <a class="contato-telefone contato-whatsapp" href="https://wa.me/{{ empresa.telefone2 | telefone_link }}" target="_blank" rel="noopener">WhatsApp</a>
+                                {% endif %}
+                            {% endif %}
+
+                            {% if empresa.preferencia_contato2 %}
+                                <p>
+                                    <strong>Preferência:</strong><br>
+                                    <span class="contato-preferencia">{{ empresa.preferencia_contato2 | preferencia_contato }}</span>
+                                </p>
+                            {% endif %}
+                        </article>
+
+                    {% endif %}
+
+                    {% if empresa.telefone3 or empresa.nome_contato3 or empresa.preferencia_contato3 %}
+
+                        <article class="contato-item">
+                            <h3>Contato 3</h3>
+
+                            {% if empresa.nome_contato3 %}
+                                <p><strong>Responsável:</strong> {{ empresa.nome_contato3 }}</p>
+                            {% endif %}
+
+                            {% if empresa.telefone3 %}
+                                <p><strong>Telefone:</strong></p>
+                                <a class="contato-telefone" href="tel:+{{ empresa.telefone3 | telefone_link }}">
+                                    {{ empresa.telefone3 }}
+                                </a>
+                                {% if empresa.preferencia_contato3 in ('whatsapp', 'ambos') %}
+                                    <a class="contato-telefone contato-whatsapp" href="https://wa.me/{{ empresa.telefone3 | telefone_link }}" target="_blank" rel="noopener">WhatsApp</a>
+                                {% endif %}
+                            {% endif %}
+
+                            {% if empresa.preferencia_contato3 %}
+                                <p>
+                                    <strong>Preferência:</strong><br>
+                                    <span class="contato-preferencia">{{ empresa.preferencia_contato3 | preferencia_contato }}</span>
+                                </p>
+                            {% endif %}
+                        </article>
+
+                    {% endif %}
+
+                </div>
+
+                {% if empresa.email1 or empresa.email2 or empresa.email3 %}
+
+                    <div class="contato-emails">
+                        <h3>Endereços de e-mail</h3>
+
+                        {% if empresa.email1 %}
+                            <p>
+                                <strong>E-mail:</strong>
+                                <a class="contato-email" href="mailto:{{ empresa.email1 }}">{{ empresa.email1 }}</a>
+                            </p>
+                        {% endif %}
+
+                        {% if empresa.email2 %}
+                            <p>
+                                <strong>E-mail alternativo:</strong>
+                                <a class="contato-email" href="mailto:{{ empresa.email2 }}">{{ empresa.email2 }}</a>
+                            </p>
+                        {% endif %}
+
+                        {% if empresa.email3 %}
+                            <p>
+                                <strong>Outro e-mail:</strong>
+                                <a class="contato-email" href="mailto:{{ empresa.email3 }}">{{ empresa.email3 }}</a>
+                            </p>
+                        {% endif %}
+                    </div>
+
+                {% endif %}
+
+                {% if not empresa.telefone1
+                    and not empresa.telefone2
+                    and not empresa.telefone3
+                    and not empresa.email1
+                    and not empresa.email2
+                    and not empresa.email3 %}
+
+                    <div class="modal-sem-contato">
+                        Esta empresa ainda não disponibilizou informações de contato.
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    {% elif modo == "produto" %}
+
+        <a class="explorar-voltar" href="{{ url_for('geral.explorar') }}">
+            <img class="icone-inline" src="{{ url_for('geral.icone', nome='home') }}" alt=""> Voltar para explorar
+        </a>
+
+        <div class="explorar-detalhes">
+
+            <div
+                id="dadosProduto"
+                data-id-empresa="{{ produto.id_empresa }}"
+                data-id-produto="{{ produto.id }}"
+            ></div>
+
+            <img
+                class="explorar-imagem-detalhe"
+                src="{{ url_for('geral.imagem_produto_servico', id=produto.id) }}"
+                alt="Imagem de {{ produto.nome }}"
+            >
+
+            <h1>{{ produto.nome }}</h1>
+
+            <p>
+                <strong>Empresa:</strong>
+                {{ produto.nome_fantasia }}
+            </p>
+
+            <p>
+                <strong>Descrição:</strong>
+                {{ produto.descricao }}
+            </p>
+
+            <p>
+                <strong>Categoria:</strong>
+                {{ produto.categoria or "Não informada" }}
+            </p>
+
+            <p class="explorar-preco">
+                <strong>Preço:</strong>
+
+                {% if produto.preco is not none %}
+                    R$ {{ "%.2f"|format(produto.preco / 100) }}
+                {% else %}
+                    Não informado
+                {% endif %}
+            </p>
+
+            <!-- SOLICITAÇÃO DE PARCERIA -->
+            <form
+                class="formulario-parceria"
+                method="POST"
+                action="{{ url_for(
+                    'empresa.efetuar_parceria',
+                    id_empresa=produto.id_empresa,
+                    id_produto=produto.id
+                ) }}"
+                onsubmit="return confirmarSolicitacaoParceria(this)"
+            >
+                <button
+                    type="submit"
+                    class="botao botao-parceria"
+                >
+                    Solicitar parceria
+                </button>
+            </form>
+
+            <div class="explorar-acoes">
+                <a
+                    class="botao"
+                    href="{{ url_for('geral.empresa', id=produto.id_empresa) }}"
+                >
+                    Ver perfil da empresa
+                </a>
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+    function trocarAba(botao) {
+        const grupo = botao.closest(".abas");
+
+        if (!grupo) return;
+
+        grupo.dataset.abaAtiva = botao.dataset.aba;
+
+        grupo.querySelectorAll(".aba-botao").forEach(function(item) {
+            const ativa = item === botao;
+
+            item.classList.toggle("ativa", ativa);
+            item.setAttribute("aria-selected", ativa);
+        });
+    }
+
+    function alternarCategorias(botao) {
+        const grupo = botao.closest(".categorias-tags");
+
+        if (!grupo) return;
+
+        const expandida = grupo.classList.toggle("expandida");
+
+        if (expandida) {
+            botao.textContent = "Mostrar menos";
+            botao.setAttribute("aria-label", "Mostrar menos categorias");
+        } else {
+            botao.textContent = "...";
+            botao.setAttribute("aria-label", "Mostrar todas as categorias");
+        }
+    }
+
+    function abrirModalParceria(botao) {
+        const idEmpresa = botao.dataset.idEmpresa;
+
+        if (!idEmpresa) {
+            console.error("ID da empresa não encontrado.");
+            alert("Não foi possível identificar a empresa.");
+            return;
+        }
+
+        const modal = document.getElementById("modalParceria");
+
+        if (modal) {
+            modal.classList.add("aberto");
+            document.body.style.overflow = "hidden";
+        }
+    }
+
+    function confirmarSolicitacaoParceria(formulario) {
+        const confirmar = confirm(
+            "Deseja enviar uma solicitação de parceria para esta empresa?"
+        );
+
+        if (!confirmar) {
+            return false;
+        }
+
+        const botao = formulario.querySelector("button");
+
+        if (botao) {
+            botao.disabled = true;
+            botao.textContent = "Enviando solicitação...";
+        }
+
+        return true;
+    }
+
+    function fecharModalParceria() {
+        const modal = document.getElementById("modalParceria");
+
+        if (modal) {
+            modal.classList.remove("aberto");
+            document.body.style.overflow = "";
+        }
+    }
+
+    function fecharModalFundo(event) {
+        if (event.target.id === "modalParceria") {
+            fecharModalParceria();
+        }
+    }
+
+    document.addEventListener("keydown", function(event) {
+        if (event.key === "Escape") {
+            fecharModalParceria();
+        }
+    });
+</script>
+
+{% endblock %}

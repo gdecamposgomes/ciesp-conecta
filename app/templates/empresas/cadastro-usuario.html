@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}Cadastre um novo usuário{% endblock %}
+
+{% block main %}
+<div class="form-pagina">
+    <h1>Cadastre um novo usuário associado à sua empresa</h1>
+
+    <form id="form" action="{{ url_for('empresa.cadastro_usuario') }}" method="POST">
+        <label>Nome:</label>
+        <input type="text" name="nome" value="{{ (valores.nome if valores else '') }}" placeholder="Digite o nome completo do usuário" autocomplete="off" required>
+
+        <label>Senha:</label>
+        <input type="password" name="senha" id="senha" placeholder="Defina uma senha (mín. 6 caracteres)" minlength="6" autocomplete="new-password" required>
+        <img id="icone" src="{{ url_for('geral.icone', nome = 'olho-aberto') }}" alt="Mostrar Senha" onclick="MostrarEsconderSenha()">
+        
+        <h3>Permissões</h3>
+
+        <input type="checkbox" id="adicionar-usuarios" name="adicionar_usuarios" value="1"><label for="adicionar-usuarios">Adicionar usuários</label>
+        <p>O usuário poderá cadastrar novos usuários.</p>
+
+        <input type="checkbox" id="gerenciar-usuarios" name="gerenciar_usuarios" value="1"> <label for="gerenciar-usuarios">Gerenciar usuários</label>
+        <p>O usuário poderá gerenciar outros usuários. Isso inclui editar dados, permissões e até excluir outros usuários.</p>
+
+        <input type="checkbox" id="editar-perfil-da-empresa" name="editar_perfil" value="1"> <label for="editar-perfil-da-empresa">Editar perfil da empresa</label>
+        <p>O usuário poderá editar os dados do perfil da empresa.</p>
+
+        <input type="checkbox" id="ver-dados-estatisticos" name="ver_dados_estatisticos" value="1"> <label for="ver-dados-estatisticos">Ver dados estatísticos</label>
+        <p>O usuário poderá ver dados estatísticos sobre sua empresa, como número total de acessos ao perfil, conexões e parcerias feitas.</p>
+
+        <input type="checkbox" id="ver-relatorios" name="ver_relatorios" value="1"> <label for="ver-relatorios">Ver relatórios</label>
+        <p>O usuário terá acesso aos relatórios da sua empresa.</p>
+
+        <input type="checkbox" id="adicionar-produtos-servicos" name="adicionar_produtos_servicos" value="1"> <label for="adicionar-produtos-servicos">Adicionar produtos/serviços</label>
+        <p>O usuário poderá adicionar novos produtos/serviços ao catálogo de sua empresa.</p>
+
+        <input type="checkbox" id="gerenciar-produtos-servicos" name="gerenciar_produtos_servicos" value="1"> <label for="gerenciar-produtos-servicos">Gerenciar produtos/serviços</label>
+        <p>O usuário poderá gerenciar os produtos/serviços cadastrados. Isso inclui editar informações, os marcar como indisponíveis e até excluí-los.</p>
+        
+        <input type="checkbox" id="fazer-conexoes" name="fazer_conexoes" value="1"> <label for="fazer-conexoes">Fazer conexões</label>
+        <p>Os registros de conexões feitas por esse usuário serão contabilizados ao número total.</p>
+
+        <input type="checkbox" id="fechar-parcerias" name="fechar_parcerias" value="1"> <label for="fechar-parcerias">Fechar parcerias</label>
+        <p>O usuário poderá fechar parceria com outras empresas.</p>
+
+        <button type="submit" class="btn btn-primary">Cadastrar usuário</button>
+    </form>
+
+    <a href="{{ url_for('empresa.perfil') }}">Voltar</a>
+
+    <script>
+        function MostrarEsconderSenha() {
+            const senha = document.getElementById('senha')
+            const icone = document.getElementById('icone')
+
+            if (senha.type === "password") {
+                senha.type = "text"
+                icone.src = "{{ url_for('geral.icone', nome='olho-fechado') }}"
+                icone.alt = "Esconder Senha"
+            } else {
+                senha.type = "password"
+                icone.src = "{{ url_for('geral.icone', nome='olho-aberto') }}"
+                icone.alt = "Mostrar Senha"
+            }
+        }
+    </script>
+</div>
+{% endblock %}

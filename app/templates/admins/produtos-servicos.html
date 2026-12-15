@@ -1,0 +1,440 @@
+{% extends 'base.html' %}
+
+{% block titulo_completo %}Produtos e Serviços | CIESP Conecta{% endblock %}
+
+{% block main %}
+
+
+<div class="produtos-admin">
+
+    <a href="{{ url_for('admin.painel') }}" class="produtos-voltar">
+        ← Voltar para o painel administrativo
+    </a>
+
+    <div class="produtos-cabecalho">
+        <h1>Produtos e Serviços</h1>
+        <p>Todos os produtos e serviços cadastrados pelas empresas no CIESP Conecta.</p>
+        <p>Gerenciamento e consulta do catálogo empresarial.</p>
+    </div>
+
+    <section class="produtos-secao">
+
+        <h2>Catálogo cadastrado</h2>
+
+        {% if produtos_servicos %}
+
+            <div class="produtos-barra">
+
+                <input
+                    type="search"
+                    id="pesquisa-produtos"
+                    placeholder="Pesquisar produto, descrição, empresa ou CNPJ..."
+                    oninput="filtrarProdutos()"
+                >
+
+                <select id="filtro-categoria" onchange="filtrarProdutos()">
+                    <option value="todas">Todas as categorias</option>
+                    <option value="produto">Produtos</option>
+                    <option value="serviço">Serviços</option>
+                </select>
+
+                <select id="filtro-status" onchange="filtrarProdutos()">
+                    <option value="todos">Todos os status</option>
+                    <option value="ativo">Ativos</option>
+                    <option value="inativo">Inativos</option>
+                </select>
+
+            </div>
+
+            <div class="produtos-contador" id="produtos-contador"></div>
+
+            <div class="produtos-lista">
+
+                {% for produto in produtos_servicos %}
+
+                    <article
+                        class="produto-card"
+                        tabindex="0"
+                        role="button"
+                        aria-label="Ver detalhes de {{ produto.nome or produto.descricao or 'produto ou serviço' }}"
+                        data-categoria="{{ (produto.categoria or '')|lower }}"
+                        data-status="{{ (produto.status or '')|lower }}"
+                        data-nome="{{ produto.nome or produto.descricao or 'Produto/serviço sem identificação' }}"
+                        data-descricao="{{ produto.descricao or 'Não informado' }}"
+                        data-preco="{{ produto.preco if produto.preco is not none else '' }}"
+                        data-unidade="{{ produto.unidade_medida or 'Não informado' }}"
+                        data-categoria-detalhe="{{ produto.categoria or 'Não informado' }}"
+                        data-tags="{{ produto.tags or '' }}"
+                        data-status-detalhe="{{ produto.status or 'Não informado' }}"
+                        data-empresa="{{ produto.nome_fantasia or 'Empresa não identificada' }}"
+                        data-cnpj="{{ produto.cnpj or 'Não informado' }}"
+                        data-id-produto="{{ produto.id }}"
+                        data-id-empresa="{{ produto.id_empresa or '' }}"
+                        {% if produto.id_empresa %}
+                            data-perfil-url="{{ url_for('admin.perfil_empresa', id=produto.id_empresa) }}"
+                        {% endif %}
+                    >
+
+                        <h3>
+                            {{ produto.nome or produto.descricao or "Produto/serviço sem identificação" }}
+                        </h3>
+
+                        <p>
+                            <strong>Categoria:</strong>
+                            {{ produto.categoria or "Não informado" }}
+                        </p>
+
+                        <p>
+                            <strong>Unidade de medida:</strong>
+                            {{ produto.unidade_medida or "Não informado" }}
+                        </p>
+
+                        <div class="produto-preco">
+                            {% if produto.preco is not none %}
+                                R$ {{ "%.2f"|format(produto.preco / 100) }}
+                            {% else %}
+                                Não informado
+                            {% endif %}
+                        </div>
+
+                        <p>
+                            <strong>Empresa:</strong>
+                            {{ produto.nome_fantasia or "Empresa não identificada" }}
+                        </p>
+
+                        <div class="produto-card-indicacao">
+                            Clique para visualizar os detalhes →
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+            <div class="produtos-vazio" id="produtos-nenhum" hidden>
+                Nenhum produto ou serviço encontrado com esses filtros.
+            </div>
+
+        {% else %}
+
+            <div class="produtos-vazio">
+                Nenhum produto ou serviço cadastrado até o momento.
+            </div>
+
+        {% endif %}
+
+    </section>
+</div>
+
+<!-- JANELA CENTRAL DE DETALHES -->
+
+<div
+    class="produto-modal-fundo"
+    id="produto-modal-fundo"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="produto-modal-nome"
+    aria-hidden="true"
+>
+    <div class="produto-modal">
+
+        <button
+            type="button"
+            class="produto-modal-fechar"
+            onclick="fecharDetalhesProduto()"
+            aria-label="Fechar"
+        >
+            ×
+        </button>
+
+        <h2 id="produto-modal-nome"></h2>
+
+        <p class="produto-modal-subtitulo">
+            Detalhes do produto ou serviço
+        </p>
+
+        <div class="produto-modal-grade">
+
+            <div class="produto-modal-campo">
+                <strong>Categoria</strong>
+                <span id="modal-categoria"></span>
+            </div>
+
+            <div class="produto-modal-campo">
+                <strong>Unidade de medida</strong>
+                <span id="modal-unidade"></span>
+            </div>
+
+            <div class="produto-modal-campo">
+                <strong>Preço</strong>
+                <span class="produto-modal-preco" id="modal-preco"></span>
+            </div>
+
+            <div class="produto-modal-campo">
+                <strong>Status</strong>
+                <span id="modal-status"></span>
+            </div>
+
+            <div class="produto-modal-campo largura-total">
+                <strong>Descrição</strong>
+                <span id="modal-descricao"></span>
+            </div>
+
+            <div class="produto-modal-campo largura-total">
+                <strong>Tags</strong>
+                <div class="produto-modal-tags" id="modal-tags"></div>
+            </div>
+
+            <div class="produto-modal-campo">
+                <strong>ID do produto/serviço</strong>
+                <span id="modal-id-produto"></span>
+            </div>
+
+        </div>
+
+        <div class="produto-modal-empresa">
+
+            <h3>Empresa responsável</h3>
+
+            <p>
+                <strong>Nome:</strong>
+                <span id="modal-empresa"></span>
+            </p>
+
+            <p>
+                <strong>CNPJ:</strong>
+                <span id="modal-cnpj"></span>
+            </p>
+
+        </div>
+
+        <div class="produto-modal-acoes">
+
+            <button
+                type="button"
+                class="produto-modal-botao secundario"
+                onclick="fecharDetalhesProduto()"
+            >
+                Fechar
+            </button>
+
+            <a
+                href="#"
+                class="produto-modal-botao"
+                id="modal-ver-perfil"
+                hidden
+            >
+                Ver perfil da empresa
+            </a>
+
+        </div>
+
+    </div>
+</div>
+
+<script>
+function abrirDetalhesProduto(card) {
+
+    const modal = document.getElementById("produto-modal-fundo");
+
+    document.getElementById("produto-modal-nome").textContent =
+        card.dataset.nome;
+
+    document.getElementById("modal-categoria").textContent =
+        card.dataset.categoriaDetalhe;
+
+    document.getElementById("modal-unidade").textContent =
+        card.dataset.unidade;
+
+    document.getElementById("modal-descricao").textContent =
+        card.dataset.descricao;
+
+    document.getElementById("modal-status").textContent =
+        card.dataset.statusDetalhe;
+
+    document.getElementById("modal-id-produto").textContent =
+        card.dataset.idProduto;
+
+    document.getElementById("modal-empresa").textContent =
+        card.dataset.empresa;
+
+    document.getElementById("modal-cnpj").textContent =
+        card.dataset.cnpj;
+
+    const preco = card.dataset.preco;
+
+    document.getElementById("modal-preco").textContent =
+        preco !== ""
+            ? "R$ " + (Number(preco) / 100).toLocaleString("pt-BR", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            })
+            : "Não informado";
+
+    const areaTags = document.getElementById("modal-tags");
+    areaTags.replaceChildren();
+
+    const tags = card.dataset.tags
+        .replace(/;/g, ",")
+        .split(",")
+        .map(tag => tag.trim())
+        .filter(Boolean);
+
+    if (tags.length) {
+
+        tags.forEach(function(tag) {
+
+            const elemento = document.createElement("span");
+            elemento.className = "produto-tag";
+            elemento.textContent = tag;
+
+            areaTags.appendChild(elemento);
+
+        });
+
+    } else {
+
+        const elemento = document.createElement("span");
+        elemento.textContent = "Não informado";
+
+        areaTags.appendChild(elemento);
+
+    }
+
+    const linkPerfil = document.getElementById("modal-ver-perfil");
+
+    if (card.dataset.perfilUrl) {
+
+        linkPerfil.href = card.dataset.perfilUrl;
+        linkPerfil.hidden = false;
+
+    } else {
+
+        linkPerfil.hidden = true;
+        linkPerfil.removeAttribute("href");
+
+    }
+
+    modal.classList.add("aberto");
+    modal.setAttribute("aria-hidden", "false");
+
+    document.body.style.overflow = "hidden";
+
+    document.querySelector(".produto-modal-fechar").focus();
+}
+
+function fecharDetalhesProduto() {
+
+    const modal = document.getElementById("produto-modal-fundo");
+
+    modal.classList.remove("aberto");
+    modal.setAttribute("aria-hidden", "true");
+
+    document.body.style.overflow = "";
+
+}
+
+function filtrarProdutos() {
+
+    const pesquisa = document
+        .getElementById("pesquisa-produtos")
+        .value.toLowerCase().trim();
+
+    const categoria = document
+        .getElementById("filtro-categoria").value;
+
+    const status = document
+        .getElementById("filtro-status").value;
+
+    const cards = document.querySelectorAll(".produto-card");
+
+    let visiveis = 0;
+
+    cards.forEach(function(card) {
+
+        const texto = card.textContent.toLowerCase();
+
+        const categoriaCard = card.dataset.categoria;
+        const statusCard = card.dataset.status;
+
+        const pesquisaOk = texto.includes(pesquisa);
+
+        const categoriaOk =
+            categoria === "todas" ||
+            categoriaCard.includes(categoria);
+
+        const statusOk =
+            status === "todos" ||
+            statusCard === status;
+
+        const mostrar =
+            pesquisaOk && categoriaOk && statusOk;
+
+        card.hidden = !mostrar;
+
+        if (mostrar) {
+            visiveis++;
+        }
+
+    });
+
+    document.getElementById("produtos-nenhum").hidden =
+        visiveis !== 0;
+
+    document.getElementById("produtos-contador").textContent =
+        visiveis + (visiveis === 1
+            ? " produto/serviço encontrado"
+            : " produtos/serviços encontrados");
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    const cards = document.querySelectorAll(".produto-card");
+
+    cards.forEach(function(card) {
+
+        card.addEventListener("click", function() {
+            abrirDetalhesProduto(card);
+        });
+
+        card.addEventListener("keydown", function(event) {
+
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                abrirDetalhesProduto(card);
+            }
+
+        });
+
+    });
+
+    const fundoModal = document.getElementById("produto-modal-fundo");
+
+    fundoModal.addEventListener("click", function(event) {
+
+        if (event.target === fundoModal) {
+            fecharDetalhesProduto();
+        }
+
+    });
+
+    document.addEventListener("keydown", function(event) {
+
+        if (
+            event.key === "Escape" &&
+            fundoModal.classList.contains("aberto")
+        ) {
+            fecharDetalhesProduto();
+        }
+
+    });
+
+    if (document.getElementById("pesquisa-produtos")) {
+        filtrarProdutos();
+    }
+
+});
+</script>
+
+{% endblock %}

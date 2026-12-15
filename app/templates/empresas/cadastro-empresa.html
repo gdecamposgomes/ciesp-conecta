@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+
+{% block title %}Cadastre-se já!{% endblock %}
+
+{% block main %}
+<div class="form-pagina form-pagina-larga">
+
+
+<h1>Cadastre-se no CIESP Conecta!</h1>
+
+<form id="form" action="{{ url_for('empresa.cadastro_empresa') }}" method="POST" enctype="multipart/form-data">
+
+    <img id="foto-perfil"
+        class="foto-perfil"
+        src="{{ url_for('geral.icone', nome='usuario-padrao') }}"
+        alt="Foto de Perfil"
+        onclick="document.getElementById('imagem').click()">
+
+    <input id="imagem" name="imagem" type="file" accept="image/*" onchange="aplicarImagem(this)" hidden>
+
+    <label>Nome Fantasia:</label>
+    <input type="text" name="nome-fantasia" value="{{ valores.get('nome-fantasia', '') }}" placeholder="Digite o nome fantasia da sua empresa" required>
+
+    <label>Razão Social:</label>
+    <input type="text" name="razao-social" value="{{ valores.get('razao-social', '') }}" placeholder="Digite a razão social da sua empresa" required>
+
+    <label>Nome:</label>
+    <input type="text" name="nome" autocomplete="name" value="{{ valores.get('nome', '') }}" placeholder="Digite o seu nome completo" required>
+
+    <label>CNPJ:</label>
+    <input type="text" name="cnpj" value="{{ valores.get('cnpj', '') }}" maxlength="18" placeholder="Digite seu CNPJ" oninput="this.value=formatarCNPJ(this.value)" required>
+
+    <div id="atuacao-comercial"></div>
+
+    <label>Data de Criação:</label>
+    <input type="date" name="data_criacao" id="data-criacao" value="{{ valores.get('data_criacao', '') }}" required>
+
+    <label>E-mail:</label>
+    <input type="email" name="e-mail1" value="{{ valores.get('e-mail1', '') }}" placeholder="Digite seu email" oninput="OrganizarEmails()" required>
+
+    <div class="campos-extras">
+        <label>E-mail Secundário:</label>
+        <input type="email" name="e-mail2" value="{{ valores.get('e-mail2', '') }}" placeholder="Digite seu email" oninput="OrganizarEmails()">
+
+        <label>E-mail Terciário:</label>
+        <input type="email" name="e-mail3" value="{{ valores.get('e-mail3', '') }}" placeholder="Digite seu email" oninput="OrganizarEmails()">
+    </div>
+
+    <label>Telefone:</label>
+    <input type="text" name="telefone1" value="{{ valores.get('telefone1', '') }}" placeholder="Digite o telefone" oninput="this.value = formatarTelefone(this.value); OrganizarTelefones();" inputmode="tel" autocomplete="tel" required>
+
+    <label>Tratar com:</label>
+    <input type="text" name="nome-contato1" value="{{ valores.get('nome-contato1', '') }}" placeholder="Ex.: Ana Costa (Financeiro)" required>
+
+    <label>Preferência de contato:</label>
+    <select required name="preferencia-contato1">
+        
+        <option value="" disabled selected>Selecione...</option>
+        <option value="ligacao" {{ 'selected' if valores.get('preferencia-contato1') == 'ligacao' }}>Ligação</option>
+        <option value="whatsapp" {{ 'selected' if valores.get('preferencia-contato1') == 'whatsapp' }}>WhatsApp</option>
+        <option value="ambos" {{ 'selected' if valores.get('preferencia-contato1') == 'ambos' }}>Ligação e WhatsApp</option>
+    </select>
+
+    <div class="campos-extras">
+        <label>Telefone Secundário:</label>
+        <input type="text" name="telefone2" value="{{ valores.get('telefone2', '') }}" placeholder="Digite o telefone" oninput="this.value = formatarTelefone(this.value); OrganizarTelefones();" inputmode="tel">
+
+        <label>Tratar com:</label>
+        <input type="text" name="nome-contato2" value="{{ valores.get('nome-contato2', '') }}" placeholder="Ex.: Ana Costa (Financeiro)">
+
+        <label>Preferência de contato:</label>
+        <select name="preferencia-contato2">
+        <option value="">Ligação (padrão)</option>
+        
+        <option value="ligacao" {{ 'selected' if valores.get('preferencia-contato2') == 'ligacao' }}>Ligação</option>
+        <option value="whatsapp" {{ 'selected' if valores.get('preferencia-contato2') == 'whatsapp' }}>WhatsApp</option>
+        <option value="ambos" {{ 'selected' if valores.get('preferencia-contato2') == 'ambos' }}>Ligação e WhatsApp</option>
+    </select>
+
+        <label>Telefone Terciário:</label>
+        <input type="text" name="telefone3" value="{{ valores.get('telefone3', '') }}" placeholder="Digite o telefone" oninput="this.value = formatarTelefone(this.value); OrganizarTelefones();" inputmode="tel">
+
+        <label>Tratar com:</label>
+        <input type="text" name="nome-contato3" value="{{ valores.get('nome-contato3', '') }}" placeholder="Ex.: Ana Costa (Financeiro)">
+
+        <label>Preferência de contato:</label>
+        <select name="preferencia-contato3">
+        <option value="">Ligação (padrão)</option>
+        
+        <option value="ligacao" {{ 'selected' if valores.get('preferencia-contato3') == 'ligacao' }}>Ligação</option>
+        <option value="whatsapp" {{ 'selected' if valores.get('preferencia-contato3') == 'whatsapp' }}>WhatsApp</option>
+        <option value="ambos" {{ 'selected' if valores.get('preferencia-contato3') == 'ambos' }}>Ligação e WhatsApp</option>
+    </select>
+    </div>
+
+    <div class="categorias-container">
+
+        <label><strong>Categoria(s) da empresa:</strong></label>
+        <p>Marque todas as categorias que representam a atuação da sua empresa.</p>
+
+        <input
+            type="search"
+            id="pesquisa-categorias"
+            class="pesquisa-categorias"
+            placeholder="Pesquisar categoria..."
+            oninput="filtrarCategorias()"
+        >
+
+        <div class="acoes-categorias">
+            <button type="button" onclick="marcarVisiveis(true)">
+                Marcar categorias exibidas
+            </button>
+
+            <button type="button" onclick="marcarVisiveis(false)">
+                Desmarcar categorias exibidas
+            </button>
+        </div>
+
+        {% for grupo, itens in categorias_empresa %}
+        <fieldset class="grupo-categorias">
+            <legend>{{ grupo }}</legend>
+            <div class="lista-categorias">
+                {% for item in itens %}
+                <label class="categoria-item"><input type="checkbox" name="categoria" value="{{ item }}" {{ 'checked' if item in categorias_marcadas }}> {{ item }}</label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        {% endfor %}
+
+        <p id="aviso-categoria" class="aviso-erro" hidden>Selecione pelo menos uma categoria.</p>
+
+        <p id="contador-categorias">0 categorias selecionadas.</p>
+
+    </div>
+
+    <label>Localidade:</label>
+    <select required disabled>
+        <option value="Rio Claro" selected>Rio Claro</option>
+    </select>
+    <input type="hidden" name="nome-drmd" value="Rio Claro">
+
+    <p>Por fim, crie uma senha para acessar a plataforma como o dono do seu negócio.</p>
+    <p>Você poderá registrar seus funcionários depois.</p>
+
+    <label>Senha:</label>
+    <input type="password" name="senha" placeholder="Crie uma senha (mín. 6 caracteres)" minlength="6" autocomplete="new-password" required>
+
+    <img id="icone" src="{{ url_for('geral.icone', nome = 'olho-aberto') }}" alt="Mostrar Senha" onclick="MostrarEsconderSenha()">
+
+    <button type="submit" class="btn btn-primary">Cadastrar-se</button>
+
+</form>
+
+<a href="{{ url_for('geral.index') }}">Já tem uma conta? Acesse já!</a>
+
+<script>
+
+    function aplicarImagem(input) {
+        if (input.files && input.files[0]) {
+            const arquivo = input.files[0];
+            const urlImagem = URL.createObjectURL(arquivo);
+
+            document.getElementById('foto-perfil').src = urlImagem;
+        }
+    }
+
+    function formatarCNPJ(valor) {
+        valor = valor.toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+        valor = valor.substring(0, 12) + valor.substring(12).replace(/\D/g, '');
+        valor = valor.substring(0, 14);
+
+        valor = valor.replace(/^(.{2})(.)/, '$1.$2');
+        valor = valor.replace(/^(.{2}\..{3})(.)/, '$1.$2');
+        valor = valor.replace(/^(.{2}\..{3}\..{3})(.)/, '$1/$2');
+        valor = valor.replace(/^(.{2}\..{3}\..{3}\/.{4})(.)/, '$1-$2');
+
+        if (valor.length === 18) {
+            ChecarAssociação(valor);
+        } else {
+            document.getElementById("atuacao-comercial").innerHTML = "";
+        }
+
+        return valor;
+    }
+
+    async function ChecarAssociação(cnpj) {
+        try {
+            const urlBase = "{{ url_for('empresa.api_checar_associacao', cnpj='CNPJ_PLACEHOLDER') }}";
+
+            const url = urlBase.replace(
+                "CNPJ_PLACEHOLDER",
+                encodeURIComponent(cnpj)
+            );
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error("Erro no servidor");
+            }
+
+            const resultado = await response.json();
+
+            const container = document.getElementById("atuacao-comercial");
+            container.innerHTML = "";
+
+            if (resultado) {
+                const p1 = document.createElement("p");
+                p1.textContent = "Sua empresa é:";
+
+                const p2 = document.createElement("p");
+                p2.textContent = "Você deve selecionar pelo menos uma opção";
+
+                const input1 = document.createElement("input");
+                input1.type = "checkbox";
+                input1.name = "fornecedora";
+                input1.id = "fornecedora";
+                input1.value = "1";
+
+                const label1 = document.createElement("label");
+                label1.htmlFor = "fornecedora";
+                label1.textContent = "Fornecedora de produtos/serviços";
+
+                const input2 = document.createElement("input");
+                input2.type = "checkbox";
+                input2.name = "buscadora";
+                input2.id = "buscadora";
+                input2.value = "1";
+
+                const label2 = document.createElement("label");
+                label2.htmlFor = "buscadora";
+                label2.textContent = "Buscadora de produtos/serviços";
+
+                container.append(p1, p2, input1, label1, input2, label2);
+            } else {
+                const info = document.createElement("p");
+                info.className = "aviso-info";
+                info.append(
+                    "Este CNPJ não consta como associado ao CIESP. Você poderá usar a plataforma, " +
+                    "mas só empresas associadas podem anunciar ou buscar produtos/serviços. "
+                );
+
+                const link = document.createElement("a");
+                link.href = "https://www.ciesp.com.br/associe-se";
+                link.target = "_blank";
+                link.rel = "noopener";
+                link.textContent = "Saiba como se associar.";
+                info.appendChild(link);
+
+                container.appendChild(info);
+            }
+
+        } catch (erro) {
+            console.error("Erro ao verificar associação:", erro);
+        }
+    }
+
+    function filtrarCategorias() {
+        const pesquisa = document.getElementById("pesquisa-categorias").value
+            .toLowerCase()
+            .trim();
+
+        document.querySelectorAll(".categoria-item").forEach(item => {
+            const texto = item.textContent.toLowerCase();
+
+            item.classList.toggle(
+                "oculta",
+                !texto.includes(pesquisa)
+            );
+        });
+
+        document.querySelectorAll(".grupo-categorias").forEach(grupo => {
+            const itensVisiveis = grupo.querySelectorAll(
+                ".categoria-item:not(.oculta)"
+            );
+
+            grupo.hidden = itensVisiveis.length === 0;
+        });
+    }
+
+    function marcarVisiveis(marcar) {
+        document.querySelectorAll(".categoria-item:not(.oculta) input").forEach(
+            checkbox => {
+                checkbox.checked = marcar;
+            }
+        );
+
+        atualizarContadorCategorias();
+    }
+
+    function atualizarContadorCategorias() {
+        const selecionadas = document.querySelectorAll(
+            'input[name="categoria"]:checked'
+        ).length;
+
+        document.getElementById("contador-categorias").textContent =
+            selecionadas + (
+                selecionadas === 1
+                    ? " categoria selecionada."
+                    : " categorias selecionadas."
+            );
+    }
+
+    document.querySelectorAll('input[name="categoria"]').forEach(checkbox => {
+        checkbox.addEventListener("change", atualizarContadorCategorias);
+    });
+
+    document.getElementById("form").addEventListener("submit", function(event) {
+        const selecionadas = document.querySelectorAll(
+            'input[name="categoria"]:checked'
+        ).length;
+
+        const aviso = document.getElementById("aviso-categoria");
+
+        const campoForn = document.getElementById("fornecedora");
+        const campoBusc = document.getElementById("buscadora");
+
+        if (campoForn && campoBusc && !campoForn.checked && !campoBusc.checked) {
+            event.preventDefault();
+            campoForn.scrollIntoView({ behavior: "smooth", block: "center" });
+            alert("Marque se a empresa é fornecedora, buscadora ou ambas.");
+            return;
+        }
+
+        if (selecionadas === 0) {
+            event.preventDefault();
+
+            aviso.hidden = false;
+
+            document.querySelector(".categorias-container").scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        } else {
+            aviso.hidden = true;
+        }
+    });
+
+    function formatarTelefone(telefone) {
+        const numeros = String(telefone).replace(/\D/g, '').substring(0, 11);
+
+        if (numeros.length === 0) return '';
+        if (numeros.length <= 2) return '(' + numeros;
+        if (numeros.length <= 6) return '(' + numeros.substring(0, 2) + ') ' + numeros.substring(2);
+
+        // 10 dígitos: (11) 1234-5678 | 11 dígitos: (11) 91234-5678
+        const corte = numeros.length === 11 ? 7 : 6;
+
+        return '(' + numeros.substring(0, 2) + ') ' +
+            numeros.substring(2, corte) + '-' + numeros.substring(corte);
+    }
+
+    function OrganizarEmails() {
+        const campos = [
+            document.querySelector('[name="e-mail1"]'),
+            document.querySelector('[name="e-mail2"]'),
+            document.querySelector('[name="e-mail3"]')
+        ];
+
+        campos.forEach((campo, i) => {
+            if (i > 0) {
+                const anterior = campos[i - 1];
+
+                campo.hidden = !anterior.value.trim();
+                campo.previousElementSibling.hidden = campo.hidden;
+
+                if (campo.hidden) {
+                    campo.value = "";
+                }
+            }
+        });
+    }
+
+    function OrganizarTelefones() {
+        const telefones = [1, 2, 3].map(i => ({
+            telefone: document.querySelector(`[name="telefone${i}"]`),
+            nome: document.querySelector(`[name="nome-contato${i}"]`),
+            preferencia: document.querySelector(`[name="preferencia-contato${i}"]`)
+        }));
+
+        telefones.forEach((campo, i) => {
+            const esconder = i > 0 && !telefones[i - 1].telefone.value.trim();
+
+            campo.telefone.hidden = esconder;
+            campo.nome.hidden = esconder;
+            campo.preferencia.hidden = esconder;
+
+            campo.telefone.previousElementSibling.hidden = esconder;
+            campo.nome.previousElementSibling.hidden = esconder;
+            campo.preferencia.previousElementSibling.hidden = esconder;
+
+            if (esconder) {
+                campo.telefone.value = "";
+                campo.nome.value = "";
+
+                campo.preferencia.value = "";
+            }
+        });
+    }
+
+    function MostrarEsconderSenha() {
+        const senha = document.querySelector('[name="senha"]');
+        const icone = document.getElementById('icone');
+
+        if (senha.type === "password") {
+            senha.type = "text";
+
+            icone.src = "{{ url_for('geral.icone', nome='olho-fechado') }}";
+            icone.alt = "Esconder Senha";
+
+        } else {
+            senha.type = "password";
+
+            icone.src = "{{ url_for('geral.icone', nome = 'olho-aberto') }}";
+            icone.alt = "Mostrar Senha";
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const dataCriacao = document.getElementById("data-criacao");
+        if (dataCriacao) {
+            dataCriacao.max = new Date().toISOString().split("T")[0];
+        }
+
+        const campoCnpj = document.querySelector('[name="cnpj"]');
+        if (campoCnpj && campoCnpj.value) {
+            campoCnpj.value = formatarCNPJ(campoCnpj.value);
+        }
+
+        OrganizarEmails();
+        OrganizarTelefones();
+        atualizarContadorCategorias();
+    });
+
+</script>
+
+</div>
+{% endblock %}

@@ -1,0 +1,311 @@
+
+{% extends 'base.html' %}
+
+{% block titulo_completo %}Empresas | CIESP Conecta{% endblock %}
+
+{% block main %}
+
+
+<div class="empresas-container">
+
+    <h1>Empresas</h1>
+
+    <p class="empresas-descricao">
+        Todas as empresas cadastradas no CIESP Conecta.
+        Clique em uma empresa para consultar seu perfil completo.
+    </p>
+
+    {% if empresas %}
+
+        <div class="empresas-barra">
+            <input
+                type="search"
+                id="empresas-pesquisa"
+                placeholder="Pesquisar por nome, razão social, CNPJ ou categoria..."
+                oninput="filtrarEmpresas()"
+            >
+
+            <select id="empresas-filtro" onchange="filtrarEmpresas()">
+                <option value="todas">Todas</option>
+                <option value="associadas">Associadas</option>
+                <option value="nao-associadas">Não associadas</option>
+                <option value="inativas">Inativas</option>
+            </select>
+
+            <span id="empresas-contador"></span>
+        </div>
+
+        <div class="empresas-tabela-wrap">
+            <table class="empresas-tabela">
+
+                <thead>
+                    <tr>
+                        <th>Empresa</th>
+                        <th>CNPJ</th>
+                        <th>Categorias</th>
+                        <th>Localidade</th>
+                        <th>Associada</th>
+                        <th>Status</th>
+                        <th class="numero">Acessos</th>
+                        <th class="numero">Conexões</th>
+                        <th class="numero">Parcerias</th>
+                        <th>Contato</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for empresa in empresas %}
+
+                        <tr
+                            class="empresa-linha"
+                            data-url="{{ url_for('admin.perfil_empresa', id=empresa.id) }}"
+                            data-busca="{{ (empresa.nome_fantasia ~ ' ' ~ empresa.razao_social ~ ' ' ~ empresa.cnpj ~ ' ' ~ (empresa.categorias or ''))|lower|e }}"
+                            data-associada="{{ 1 if empresa.associada else 0 }}"
+                            data-inativa="{{ 1 if empresa.status == 'Inativo' else 0 }}"
+                            tabindex="0"
+                            role="link"
+                            aria-label="Abrir perfil de {{ empresa.nome_fantasia }}"
+                        >
+
+                            <td>
+                                <div class="empresa-identificacao">
+
+                                    <img
+                                        class="empresa-avatar"
+                                        src="{{ url_for('geral.imagem_empresa', id=empresa.id) }}"
+                                        alt=""
+                                        loading="lazy"
+                                    >
+
+                                    <div>
+                                        <strong>{{ empresa.nome_fantasia }}</strong>
+                                        <span>{{ empresa.razao_social }}</span>
+                                    </div>
+
+                                </div>
+                            </td>
+
+                            <td class="empresa-cnpj">
+                                {{ empresa.cnpj }}
+                            </td>
+
+                            <td
+                                class="empresa-categorias"
+                                data-categorias="{{ empresa.categorias or '' }}"
+                            >
+                                {{ empresa.categorias or "Não informado" }}
+                            </td>
+
+                            <td>{{ empresa.nome_drmd or "Não informado" }}</td>
+
+                            <td>
+                                {% if empresa.associada %}
+                                    <span class="empresa-selo selo-sim">Sim</span>
+                                {% else %}
+                                    <span class="empresa-selo selo-nao">Não</span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                {% if empresa.status == 'Inativo' %}
+                                    <span class="empresa-selo selo-inativo">Inativa</span>
+                                {% else %}
+                                    <span class="empresa-selo selo-ativo">Ativa</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="numero">
+                                {{ empresa.total_acessos or 0 }}
+                            </td>
+
+                            <td class="numero">
+                                {{ empresa.total_conexoes or 0 }}
+                            </td>
+
+                            <td class="numero">
+                                {{ empresa.total_parcerias or 0 }}
+                            </td>
+
+                            <td class="empresa-contato">
+
+                                {% if empresa.nome_contato1 %}
+                                    {{ empresa.nome_contato1 }}<br>
+                                {% endif %}
+
+                                {% if empresa.email1 %}
+                                    <a href="mailto:{{ empresa.email1 }}">
+                                        {{ empresa.email1 }}
+                                    </a><br>
+                                {% endif %}
+
+                                {% if empresa.telefone1 %}
+                                    {{ empresa.telefone1 }}
+                                {% endif %}
+
+                                {% if not empresa.nome_contato1 and not empresa.email1 and not empresa.telefone1 %}
+                                    Não informado
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+        <div class="empresas-vazio" id="empresas-nenhuma" hidden>
+            Nenhuma empresa encontrada.
+        </div>
+
+    {% else %}
+
+        <div class="empresas-vazio">
+            Nenhuma empresa cadastrada ainda.
+        </div>
+
+    {% endif %}
+
+</div>
+
+<script>
+    function formatarCategoria(categoria) {
+        const palavrasMinusculas = ["de", "da", "do", "das", "dos"];
+
+        return categoria
+            .trim()
+            .replace(/_/g, " ")
+            .replace(/\s+/g, " ")
+            .toLocaleLowerCase("pt-BR")
+            .split(" ")
+            .map((palavra, indice) => {
+                if (indice > 0 && palavrasMinusculas.includes(palavra)) {
+                    return palavra;
+                }
+
+                if (palavra === "e") {
+                    return "&";
+                }
+
+                return palavra.charAt(0).toLocaleUpperCase("pt-BR") +
+                    palavra.slice(1);
+            })
+            .join(" ");
+    }
+
+    function aplicarFormatacaoCategorias() {
+        document.querySelectorAll(".empresa-categorias").forEach(celula => {
+
+            const valorOriginal = celula.dataset.categorias || "";
+
+            const categorias = valorOriginal
+                .split(",")
+                .map(categoria => categoria.trim())
+                .filter(Boolean);
+
+            celula.textContent = "";
+
+            if (categorias.length === 0) {
+                celula.textContent = "Não informado";
+                return;
+            }
+
+            const primeirasCategorias = categorias.slice(0, 2);
+
+            const texto = document.createElement("span");
+
+            texto.textContent = primeirasCategorias
+                .map(formatarCategoria)
+                .join(", ");
+
+            celula.appendChild(texto);
+
+            if (categorias.length > 2) {
+                const verMais = document.createElement("span");
+
+                verMais.className = "categorias-ver-mais";
+                verMais.textContent = "...";
+                verMais.title = "Clique na empresa para consultar todas as categorias";
+
+                celula.appendChild(verMais);
+            }
+        });
+    }
+
+    function filtrarEmpresas() {
+
+        const pesquisa = document.getElementById("empresas-pesquisa")
+            .value.toLowerCase().trim();
+
+        const filtro = document.getElementById("empresas-filtro").value;
+        const linhas = document.querySelectorAll(".empresa-linha");
+
+        let visiveis = 0;
+
+        linhas.forEach(function(linha) {
+
+            const textoBusca = linha.dataset.busca || "";
+            const textoOk = textoBusca.includes(pesquisa);
+
+            let filtroOk = true;
+
+            if (filtro === "associadas") {
+                filtroOk = linha.dataset.associada === "1";
+            } else if (filtro === "nao-associadas") {
+                filtroOk = linha.dataset.associada === "0";
+            } else if (filtro === "inativas") {
+                filtroOk = linha.dataset.inativa === "1";
+            }
+
+            const mostrar = textoOk && filtroOk;
+
+            linha.hidden = !mostrar;
+
+            if (mostrar) {
+                visiveis++;
+            }
+        });
+
+        document.getElementById("empresas-nenhuma").hidden = visiveis !== 0;
+
+        document.getElementById("empresas-contador").textContent =
+            visiveis + (visiveis === 1 ? " empresa" : " empresas");
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+
+        if (document.getElementById("empresas-pesquisa")) {
+
+            aplicarFormatacaoCategorias();
+            filtrarEmpresas();
+
+            document.querySelectorAll(".empresa-linha").forEach(linha => {
+
+                linha.addEventListener("click", function(event) {
+
+                    if (event.target.closest("a")) {
+                        return;
+                    }
+
+                    window.location.href = linha.dataset.url;
+                });
+
+                linha.addEventListener("keydown", function(event) {
+
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        window.location.href = linha.dataset.url;
+                    }
+
+                });
+
+            });
+
+        }
+
+    });
+</script>
+
+{% endblock %}

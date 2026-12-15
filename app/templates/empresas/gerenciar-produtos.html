@@ -1,0 +1,1066 @@
+
+{% extends 'base.html' %}
+
+{% block title %}Meus Produtos · CIESP Conecta{% endblock %}
+
+{% block main %}
+
+
+<div class="produtos-page">
+
+    <div class="frame">
+
+        <div class="page-heading">
+
+            <div>
+                <h1>Meus Produtos</h1>
+                <p class="sub">
+                    Consulte e gerencie os produtos cadastrados pela sua empresa.
+                </p>
+            </div>
+
+            <div class="heading-actions">
+
+                <span class="product-count">
+                    {{ produtos|length }} produto(s) cadastrado(s)
+                </span>
+
+                {% if session.get('adicionar_produtos_servicos') %}
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    onclick="abrirCadastro()"
+                >
+                    + Adicionar produto
+                </button>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        {% if produtos %}
+
+        <section class="products-grid" aria-label="Lista de produtos">
+
+            {% for produto in produtos %}
+
+            <article class="product-card">
+
+                <div class="product-image-wrap">
+
+                    <img
+                        src="{{ url_for('geral.imagem_produto_servico', id=produto.id) }}"
+                        alt="Imagem de {{ produto.nome }}"
+                        class="product-image"
+                        loading="lazy"
+                    >
+
+                </div>
+
+                <div class="product-content">
+
+                    <div class="product-topline">
+
+                        <h3 class="product-name">
+                            {{ produto.nome }}
+                        </h3>
+
+                        <span class="tag {% if produto.status == 'Ativo' %}tag-active{% else %}tag-inactive{% endif %}">
+                            {{ produto.status }}
+                        </span>
+
+                    </div>
+
+                    <p class="product-supplier">
+                        Fornecedora: {{ empresa.nome_fantasia }}
+                    </p>
+
+                    <p class="product-description">
+                        {{ produto.descricao or 'Sem descrição cadastrada.' }}
+                    </p>
+
+                    <div class="product-meta">
+
+                        <div class="meta-item">
+                            <small>Preço</small>
+                            <strong>
+                                R$ {{ "%.2f"|format(produto.preco / 100) }} por {{ produto.unidade_medida }}
+                            </strong>
+                        </div>
+
+                        {% if produto.categoria != 'Serviço' %}
+                        <div class="meta-item">
+                            <small>Estoque</small>
+                            <strong>{{ produto.estoque }}</strong>
+                        </div>
+                        {% endif %}
+
+                    </div>
+
+                    <div class="product-actions">
+
+                        <button
+                            type="button"
+                            class="btn btn-primary btn-sm"
+                            onclick="abrirDetalhes(this)"
+                            data-id="{{ produto.id }}"
+                            data-nome="{{ produto.nome }}"
+                            data-fornecedora="{{ empresa.nome_fantasia }}"
+                            data-descricao="{{ produto.descricao or '' }}"
+                            data-categoria="{{ produto.categoria }}"
+                            data-preco="{{ produto.preco }}"
+                            data-unidade="{{ produto.unidade_medida }}"
+                            data-estoque="{{ produto.estoque }}"
+                            data-status="{{ produto.status }}"
+                        >
+                            Ver detalhes
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </section>
+
+        {% else %}
+
+        <section class="empty-state">
+
+            <h2>Nenhum produto cadastrado!</h2>
+
+            <p>
+                Você ainda não possui produtos cadastrados.
+            </p>
+
+            {% if session.get('adicionar_produtos_servicos') %}
+            <button
+                type="button"
+                class="btn btn-primary"
+                onclick="abrirCadastro()"
+            >
+                Adicionar primeiro produto
+            </button>
+            {% endif %}
+
+        </section>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- MODAL DE CADASTRO -->
+
+    <div class="modal-overlay" id="modal-cadastro" aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-cadastro">
+
+            <div class="modal-header">
+
+                <h2 id="titulo-cadastro">Adicionar produto</h2>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    onclick="fecharModal('modal-cadastro')"
+                    aria-label="Fechar"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <form class="form" id="form-cadastro">
+
+                    <div class="form-group">
+                        <label for="cad-nome">Nome do produto</label>
+                        <input
+                            class="form-control"
+                            type="text"
+                            id="cad-nome"
+                            required
+                            maxlength="255"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cad-descricao">Descrição</label>
+                        <textarea
+                            class="form-control"
+                            id="cad-descricao"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cad-imagem">Imagem do produto</label>
+                        <input
+                            class="form-control"
+                            type="file"
+                            id="cad-imagem"
+                            accept="image/png,image/jpeg,image/webp"
+                        >
+                        <p class="image-help">
+                            Formatos aceitos: PNG, JPG e WEBP. Tamanho máximo: 5 MB.
+                        </p>
+                        <img
+                            id="cad-preview"
+                            class="image-preview"
+                            alt="Pré-visualização da imagem selecionada"
+                        >
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="cad-categoria">Categoria</label>
+                            <select class="form-control" id="cad-categoria" required>
+                                <option value="">Selecione</option>
+                                <option value="Produto">Produto</option>
+                                <option value="Serviço">Serviço</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cad-preco">Preço (R$)</label>
+                            <input
+                                class="form-control"
+                                type="number"
+                                id="cad-preco"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="cad-unidade">Unidade de cobrança</label>
+                            <input
+                                class="form-control"
+                                type="text"
+                                id="cad-unidade"
+                                placeholder="Ex.: Unidade, hora, kg"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group" id="grupo-cad-estoque">
+                            <label for="cad-estoque">Estoque</label>
+                            <input
+                                class="form-control"
+                                type="number"
+                                id="cad-estoque"
+                                min="0"
+                                value="0"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="cad-status">Status</label>
+                            <select class="form-control" id="cad-status">
+                                <option value="Ativo">Ativo</option>
+                                <option value="Inativo">Inativo</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    onclick="fecharModal('modal-cadastro')"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="btn-cadastrar"
+                    onclick="cadastrarProduto()"
+                >
+                    Cadastrar produto
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <!-- MODAL DE DETALHES -->
+
+    <div class="modal-overlay" id="modal-detalhes" aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="detalhe-nome">
+
+            <div class="modal-header">
+
+                <h2 id="detalhe-nome"></h2>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    onclick="fecharModal('modal-detalhes')"
+                    aria-label="Fechar"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div class="details-list">
+
+                    <div class="detail-item full">
+                        <small>Fornecedora</small>
+                        <strong id="detalhe-fornecedora"></strong>
+                    </div>
+
+                    <div class="detail-item full">
+                        <small>Descrição</small>
+                        <strong id="detalhe-descricao"></strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Categoria</small>
+                        <strong id="detalhe-categoria"></strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Preço</small>
+                        <strong id="detalhe-preco"></strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Unidade</small>
+                        <strong id="detalhe-unidade"></strong>
+                    </div>
+
+                    <div class="detail-item" id="grupo-detalhe-estoque">
+                        <small>Estoque</small>
+                        <strong id="detalhe-estoque"></strong>
+                    </div>
+
+                    <div class="detail-item">
+                        <small>Status</small>
+                        <strong id="detalhe-status"></strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                {% if session.get('gerenciar_produtos_servicos') %}
+
+                <button
+                    type="button"
+                    class="btn btn-danger"
+                    onclick="excluirProduto()"
+                >
+                    Excluir produto
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    onclick="abrirEdicao()"
+                >
+                    Editar produto
+                </button>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <!-- MODAL DE EDIÇÃO -->
+
+    <div class="modal-overlay" id="modal-edicao" aria-hidden="true">
+
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-edicao">
+
+            <div class="modal-header">
+
+                <h2 id="titulo-edicao">Editar produto</h2>
+
+                <button
+                    type="button"
+                    class="modal-close"
+                    onclick="fecharModal('modal-edicao')"
+                    aria-label="Fechar"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <form class="form" id="form-edicao">
+
+                    <input type="hidden" id="edit-id">
+
+                    <div class="form-group">
+                        <label for="edit-nome">Nome do produto</label>
+                        <input
+                            class="form-control"
+                            type="text"
+                            id="edit-nome"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-descricao">Descrição</label>
+                        <textarea
+                            class="form-control"
+                            id="edit-descricao"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Imagem atual</label>
+                        <img
+                            id="edit-preview-atual"
+                            class="image-preview visible"
+                            alt="Imagem atual do produto"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-imagem">Substituir imagem</label>
+                        <input
+                            class="form-control"
+                            type="file"
+                            id="edit-imagem"
+                            accept="image/png,image/jpeg,image/webp"
+                        >
+                        <p class="image-help">
+                            Selecione uma nova imagem apenas se desejar substituir a atual.
+                            Formatos aceitos: PNG, JPG e WEBP. Tamanho máximo: 5 MB.
+                        </p>
+                        <img
+                            id="edit-preview-nova"
+                            class="image-preview"
+                            alt="Pré-visualização da nova imagem"
+                        >
+                    </div>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label for="edit-categoria">Categoria</label>
+                            <select class="form-control" id="edit-categoria" required>
+                                <option value="Produto">Produto</option>
+                                <option value="Serviço">Serviço</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="edit-preco">Preço (R$)</label>
+                            <input
+                                class="form-control"
+                                type="number"
+                                id="edit-preco"
+                                min="0"
+                                step="0.01"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group">
+                            <label for="edit-unidade">Unidade</label>
+                            <input
+                                class="form-control"
+                                type="text"
+                                id="edit-unidade"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group" id="grupo-edit-estoque">
+                            <label for="edit-estoque">Estoque</label>
+                            <input
+                                class="form-control"
+                                type="number"
+                                id="edit-estoque"
+                                min="0"
+                                required
+                            >
+                        </div>
+
+                        <div class="form-group full">
+                            <label for="edit-status">Status</label>
+                            <select class="form-control" id="edit-status">
+                                <option value="Ativo">Ativo</option>
+                                <option value="Inativo">Inativo</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn btn-outline"
+                    onclick="fecharModal('modal-edicao')"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="btn btn-primary"
+                    id="btn-salvar"
+                    onclick="salvarEdicao()"
+                >
+                    Salvar alterações
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</div>
+
+
+<script>
+
+    let produtoSelecionado = null;
+
+
+    // =====================================================
+    // PRÉ-VISUALIZAÇÃO DE IMAGENS
+    // =====================================================
+
+    function configurarPreview(inputId, previewId) {
+
+        const input = document.getElementById(inputId);
+        const preview = document.getElementById(previewId);
+
+        input.addEventListener("change", function() {
+
+            const arquivo = this.files[0];
+
+            if (!arquivo) {
+                preview.removeAttribute("src");
+                preview.classList.remove("visible");
+                return;
+            }
+
+            const tiposPermitidos = [
+                "image/png",
+                "image/jpeg",
+                "image/webp"
+            ];
+
+            if (!tiposPermitidos.includes(arquivo.type)) {
+                alert("Selecione uma imagem PNG, JPG ou WEBP.");
+                this.value = "";
+                preview.removeAttribute("src");
+                preview.classList.remove("visible");
+                return;
+            }
+
+            if (arquivo.size > 5 * 1024 * 1024) {
+                alert("A imagem deve ter no máximo 5 MB.");
+                this.value = "";
+                preview.removeAttribute("src");
+                preview.classList.remove("visible");
+                return;
+            }
+
+            const leitor = new FileReader();
+
+            leitor.onload = function(event) {
+                preview.src = event.target.result;
+                preview.classList.add("visible");
+            };
+
+            leitor.readAsDataURL(arquivo);
+
+        });
+    }
+
+
+    configurarPreview("cad-imagem", "cad-preview");
+    configurarPreview("edit-imagem", "edit-preview-nova");
+
+
+    // =====================================================
+    // CONTROLE DOS MODAIS
+    // =====================================================
+
+    function abrirModal(id) {
+
+        const modal = document.getElementById(id);
+
+        modal.classList.add("active");
+        modal.setAttribute("aria-hidden", "false");
+
+        document.body.style.overflow = "hidden";
+    }
+
+
+    function fecharModal(id) {
+
+        const modal = document.getElementById(id);
+
+        modal.classList.remove("active");
+        modal.setAttribute("aria-hidden", "true");
+
+        if (!document.querySelector(".produtos-page .modal-overlay.active")) {
+            document.body.style.overflow = "";
+        }
+    }
+
+
+    // =====================================================
+    // CONTROLE DO CAMPO ESTOQUE
+    // =====================================================
+
+    function atualizarCampoEstoque(tipo, categoria) {
+
+        const ehServico = categoria === "Serviço";
+
+        const grupo = document.getElementById(
+            tipo === "cad" ? "grupo-cad-estoque" : "grupo-edit-estoque"
+        );
+
+        const campo = document.getElementById(
+            tipo === "cad" ? "cad-estoque" : "edit-estoque"
+        );
+
+        grupo.style.display = ehServico ? "none" : "flex";
+
+        campo.required = !ehServico;
+
+        campo.disabled = ehServico;
+
+        if (ehServico) {
+            campo.value = "0";
+        }
+    }
+
+
+    // =====================================================
+    // CADASTRO
+    // =====================================================
+
+    function abrirCadastro() {
+
+        document.getElementById("form-cadastro").reset();
+
+        document.getElementById("cad-preview").removeAttribute("src");
+        document.getElementById("cad-preview").classList.remove("visible");
+
+        atualizarCampoEstoque(
+            "cad",
+            document.getElementById("cad-categoria").value
+        );
+
+        abrirModal("modal-cadastro");
+    }
+
+
+    async function cadastrarProduto() {
+
+        const form = document.getElementById("form-cadastro");
+
+        if (!form.reportValidity()) {
+            return;
+        }
+
+        const botao = document.getElementById("btn-cadastrar");
+
+        const categoria = document.getElementById("cad-categoria").value;
+
+        const dados = new FormData();
+
+        dados.append("nome", document.getElementById("cad-nome").value);
+        dados.append("descricao", document.getElementById("cad-descricao").value);
+        dados.append("categoria", categoria);
+        dados.append("preco", document.getElementById("cad-preco").value);
+        dados.append("unidade_medida", document.getElementById("cad-unidade").value);
+
+        dados.append(
+            "estoque",
+            categoria === "Serviço"
+                ? 0
+                : document.getElementById("cad-estoque").value
+        );
+
+        dados.append("status", document.getElementById("cad-status").value);
+
+        const imagem = document.getElementById("cad-imagem").files[0];
+
+        if (imagem) {
+            dados.append("imagem", imagem);
+        }
+
+        botao.disabled = true;
+        botao.textContent = "Cadastrando...";
+
+        try {
+
+            const resposta = await fetch(
+                "{{ url_for('empresa.adicionar_produto_servico') }}",
+                {
+                    method: "POST",
+                    body: dados
+                }
+            );
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                alert(resultado.mensagem || "Erro ao cadastrar produto.");
+                return;
+            }
+
+            alert(resultado.mensagem);
+
+            fecharModal("modal-cadastro");
+
+            window.location.reload();
+
+        } catch (erro) {
+
+            console.error(erro);
+
+            alert("Não foi possível conectar ao servidor.");
+
+        } finally {
+
+            botao.disabled = false;
+            botao.textContent = "Cadastrar produto";
+
+        }
+    }
+
+
+    // =====================================================
+    // VISUALIZAR DETALHES
+    // =====================================================
+
+    function abrirDetalhes(botao) {
+
+        produtoSelecionado = { ...botao.dataset };
+
+        document.getElementById("detalhe-nome").textContent =
+            produtoSelecionado.nome;
+
+        document.getElementById("detalhe-fornecedora").textContent =
+            produtoSelecionado.fornecedora;
+
+        document.getElementById("detalhe-descricao").textContent =
+            produtoSelecionado.descricao;
+
+        document.getElementById("detalhe-categoria").textContent =
+            produtoSelecionado.categoria;
+
+        document.getElementById("detalhe-preco").textContent =
+            "R$ " + (Number(produtoSelecionado.preco) / 100)
+                .toFixed(2).replace(".", ",");
+
+        document.getElementById("detalhe-unidade").textContent =
+            produtoSelecionado.unidade;
+
+        document.getElementById("detalhe-estoque").textContent =
+            produtoSelecionado.estoque;
+
+        document.getElementById("detalhe-status").textContent =
+            produtoSelecionado.status;
+
+        const grupoEstoque = document.getElementById("grupo-detalhe-estoque");
+
+        grupoEstoque.style.display =
+            produtoSelecionado.categoria === "Serviço" ? "none" : "block";
+
+        abrirModal("modal-detalhes");
+    }
+
+
+    // =====================================================
+    // ABRIR EDIÇÃO
+    // =====================================================
+
+    function abrirEdicao() {
+
+        if (!produtoSelecionado) {
+            return;
+        }
+
+        document.getElementById("edit-id").value =
+            produtoSelecionado.id;
+
+        document.getElementById("edit-nome").value =
+            produtoSelecionado.nome;
+
+        document.getElementById("edit-descricao").value =
+            produtoSelecionado.descricao;
+
+        document.getElementById("edit-categoria").value =
+            produtoSelecionado.categoria;
+
+        document.getElementById("edit-preco").value =
+            (Number(produtoSelecionado.preco) / 100).toFixed(2);
+
+        document.getElementById("edit-unidade").value =
+            produtoSelecionado.unidade;
+
+        document.getElementById("edit-estoque").value =
+            produtoSelecionado.estoque;
+
+        document.getElementById("edit-status").value =
+            produtoSelecionado.status;
+
+        document.getElementById("edit-imagem").value = "";
+
+        const previewAtual = document.getElementById("edit-preview-atual");
+
+        previewAtual.src =
+            "{{ url_for('geral.imagem_produto_servico', id=0) }}".replace(
+                "/0",
+                "/" + encodeURIComponent(produtoSelecionado.id)
+            );
+
+        previewAtual.classList.add("visible");
+
+        document.getElementById("edit-preview-nova").removeAttribute("src");
+        document.getElementById("edit-preview-nova").classList.remove("visible");
+
+        atualizarCampoEstoque(
+            "edit",
+            produtoSelecionado.categoria
+        );
+
+        fecharModal("modal-detalhes");
+
+        abrirModal("modal-edicao");
+    }
+
+
+    // =====================================================
+    // SALVAR EDIÇÃO
+    // =====================================================
+
+    async function salvarEdicao() {
+
+        const form = document.getElementById("form-edicao");
+
+        if (!form.reportValidity()) {
+            return;
+        }
+
+        const botao = document.getElementById("btn-salvar");
+
+        const categoria = document.getElementById("edit-categoria").value;
+
+        const dados = new FormData();
+
+        dados.append("id", document.getElementById("edit-id").value);
+        dados.append("nome", document.getElementById("edit-nome").value);
+        dados.append("descricao", document.getElementById("edit-descricao").value);
+        dados.append("categoria", categoria);
+        dados.append("preco", document.getElementById("edit-preco").value);
+        dados.append("unidade_medida", document.getElementById("edit-unidade").value);
+
+        dados.append(
+            "estoque",
+            categoria === "Serviço"
+                ? 0
+                : document.getElementById("edit-estoque").value
+        );
+
+        dados.append("status", document.getElementById("edit-status").value);
+
+        const imagem = document.getElementById("edit-imagem").files[0];
+
+        if (imagem) {
+            dados.append("imagem", imagem);
+        }
+
+        botao.disabled = true;
+        botao.textContent = "Salvando...";
+
+        try {
+
+            const resposta = await fetch(
+                "{{ url_for('empresa.editar_produto_servico') }}",
+                {
+                    method: "PUT",
+                    body: dados
+                }
+            );
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                alert(resultado.mensagem || "Erro ao atualizar produto.");
+                return;
+            }
+
+            alert(resultado.mensagem);
+
+            fecharModal("modal-edicao");
+
+            window.location.reload();
+
+        } catch (erro) {
+
+            console.error(erro);
+
+            alert("Não foi possível conectar ao servidor.");
+
+        } finally {
+
+            botao.disabled = false;
+            botao.textContent = "Salvar alterações";
+
+        }
+    }
+
+
+    // =====================================================
+    // EXCLUIR PRODUTO
+    // =====================================================
+
+    async function excluirProduto() {
+
+        if (!produtoSelecionado) {
+            return;
+        }
+
+        const confirmar = confirm(
+            "Tem certeza de que deseja excluir o produto '" +
+            produtoSelecionado.nome +
+            "'? Esta ação não poderá ser desfeita."
+        );
+
+        if (!confirmar) {
+            return;
+        }
+
+        try {
+
+            const resposta = await fetch(
+                "{{ url_for('empresa.excluir_produto_servico', id=0) }}".replace(
+                    "/0",
+                    "/" + encodeURIComponent(produtoSelecionado.id)
+                ),
+                {
+                    method: "DELETE"
+                }
+            );
+
+            const resultado = await resposta.json();
+
+            if (!resposta.ok) {
+                alert(resultado.mensagem || "Erro ao excluir produto.");
+                return;
+            }
+
+            alert(resultado.mensagem);
+
+            fecharModal("modal-detalhes");
+
+            window.location.reload();
+
+        } catch (erro) {
+
+            console.error(erro);
+
+            alert("Não foi possível conectar ao servidor.");
+
+        }
+    }
+
+
+    // =====================================================
+    // EVENTOS DE ALTERAÇÃO DA CATEGORIA
+    // =====================================================
+
+    document.getElementById("cad-categoria").addEventListener(
+        "change",
+        function() {
+            atualizarCampoEstoque("cad", this.value);
+        }
+    );
+
+    document.getElementById("edit-categoria").addEventListener(
+        "change",
+        function() {
+            atualizarCampoEstoque("edit", this.value);
+        }
+    );
+
+
+    // =====================================================
+    // FECHAR MODAL CLICANDO FORA
+    // =====================================================
+
+    document.querySelectorAll(".produtos-page .modal-overlay").forEach(modal => {
+
+        modal.addEventListener("click", function(event) {
+
+            if (event.target === this) {
+                fecharModal(this.id);
+            }
+
+        });
+
+    });
+
+
+    // =====================================================
+    // TECLA ESC
+    // =====================================================
+
+    document.addEventListener("keydown", function(event) {
+
+        if (event.key === "Escape") {
+
+            document.querySelectorAll(".produtos-page .modal-overlay.active").forEach(modal => {
+                fecharModal(modal.id);
+            });
+
+        }
+
+    });
+
+
+</script>
+
+{% endblock %}

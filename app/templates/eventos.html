@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+
+{% block titulo_completo %}Eventos | CIESP Conecta{% endblock %}
+
+{% block main %}
+    <div class="eventos-container">
+        <header class="eventos-cabecalho">
+            <h1>Eventos</h1>
+            <p>Acompanhe as publicações e novidades do CIESP Conecta.</p>
+        </header>
+        {% if eventos %}
+            <div class="eventos-lista">
+                {% for evento in eventos %}
+                    <article class="evento-post" id="evento-{{ evento.id }}">
+                        <div class="evento-post-cabecalho">
+                            <div class="evento-post-identificacao">
+                                <div class="evento-post-icone">C</div>
+                                <div>
+                                    <strong>CIESP Conecta</strong>
+                                    <span>Publicação de evento</span>
+                                </div>
+                            </div>
+                            {% if session.get("admin") %}
+                                <button type="button" class="evento-excluir-btn" onclick="abrirModalExcluirEvento('{{ evento.id }}')" aria-label="Excluir evento">
+                                    <img src="{{ url_for('geral.icone', nome='excluir') }}" alt="">
+                                </button>
+                            {% endif %}
+                        </div>
+                        <div class="evento-post-conteudo">
+                            <h2>{{ evento.nome }}</h2>
+                            <div class="evento-post-texto">{{ evento.texto or "Nenhuma descrição disponível." }}</div>
+                        </div>
+                        <div class="evento-post-rodape">
+                            CIESP Conecta • Eventos
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="eventos-vazio">
+                <h3>Nenhuma publicação disponível</h3>
+                <p>Quando novos eventos forem cadastrados, eles aparecerão aqui.</p>
+            </div>
+        {% endif %}
+        {% if session.get("admin") %}
+            <button type="button" class="novo-evento-btn" onclick="abrirModalEvento()" aria-label="Nova publicação">
+                <img src="{{ url_for('geral.icone', nome='adicionar') }}" alt="">
+            </button>
+            <div class="modal-overlay" id="modalEvento" onclick="fecharModalEventoFundo(event)">
+                <div class="modal" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h2>Nova publicação</h2>
+                        <button type="button" class="modal-close" onclick="fecharModalEvento()" aria-label="Fechar">&times;</button>
+                    </div>
+                    <form action="{{ url_for('admin.postar_evento') }}" method="POST">
+                        <div class="modal-body">
+                            <div class="form">
+                                <div class="form-group">
+                                    <label for="evento-titulo">Título</label>
+                                    <input class="form-control" type="text" id="evento-titulo" name="titulo" placeholder="Digite o título da publicação" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="evento-texto">Texto</label>
+                                    <textarea class="form-control" id="evento-texto" name="texto" placeholder="Escreva o conteúdo da publicação..." required></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="modal-btn modal-btn-secondary" onclick="fecharModalEvento()">Cancelar</button>
+                            <button type="submit" class="modal-btn modal-btn-primary">Publicar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="modal-overlay" id="modalExcluirEvento" onclick="fecharModalExcluirEventoFundo(event)">
+                <div class="modal" onclick="event.stopPropagation()">
+                    <div class="modal-header">
+                        <h2>Excluir publicação</h2>
+                        <button type="button" class="modal-close" onclick="fecharModalExcluirEvento()" aria-label="Fechar">&times;</button>
+                    </div>
+                    <div class="modal-body" id="excluir-confirmacao">
+                        <p>Tem certeza que deseja excluir esta publicação? Essa ação não pode ser desfeita.</p>
+                        <p class="excluir-erro-texto" id="excluir-erro" hidden></p>
+                    </div>
+                    <div class="modal-body" id="excluir-sucesso" hidden>
+                        <p class="excluir-sucesso-texto">Publicação excluída com sucesso.</p>
+                    </div>
+                    <div class="modal-footer" id="excluir-botoes">
+                        <button type="button" class="modal-btn modal-btn-secondary" onclick="fecharModalExcluirEvento()">Cancelar</button>
+                        <button type="button" class="modal-btn modal-btn-perigo" id="btn-confirmar-excluir" onclick="confirmarExcluirEvento()">Excluir</button>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    <script>
+        function abrirModalEvento() {
+            const modal = document.getElementById("modalEvento");
+            if (modal) {
+                modal.classList.add("active");
+                document.body.style.overflow = "hidden";
+                document.getElementById("evento-titulo").focus();
+            }
+        }
+        function fecharModalEvento() {
+            const modal = document.getElementById("modalEvento");
+            if (modal) {
+                modal.classList.remove("active");
+                document.body.style.overflow = "";
+            }
+        }
+        function fecharModalEventoFundo(event) {
+            if (event.target.id === "modalEvento") {
+                fecharModalEvento();
+            }
+        }
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                fecharModalEvento();
+            }
+        });
+    </script>
+    {% if session.get("admin") %}
+    <script>
+        let eventoParaExcluir = null;
+        let temporizadorExcluir = null;
+        function abrirModalExcluirEvento(id) {
+            eventoParaExcluir = id;
+            document.getElementById("excluir-confirmacao").hidden = false;
+            document.getElementById("excluir-botoes").hidden = false;
+            document.getElementById("excluir-sucesso").hidden = true;
+            document.getElementById("excluir-erro").hidden = true;
+            document.getElementById("btn-confirmar-excluir").disabled = false;
+            document.getElementById("modalExcluirEvento").classList.add("active");
+            document.body.style.overflow = "hidden";
+        }
+        function fecharModalExcluirEvento() {
+            clearTimeout(temporizadorExcluir);
+            document.getElementById("modalExcluirEvento").classList.remove("active");
+            document.body.style.overflow = "";
+        }
+        function fecharModalExcluirEventoFundo(event) {
+            if (event.target.id === "modalExcluirEvento") {
+                fecharModalExcluirEvento();
+            }
+        }
+        async function confirmarExcluirEvento() {
+            const botao = document.getElementById("btn-confirmar-excluir");
+            const erro = document.getElementById("excluir-erro");
+            botao.disabled = true;
+            erro.hidden = true;
+            try {
+                const resposta = await fetch(
+                    "{{ url_for('admin.excluir_evento', id=0) }}".replace(
+                        "/0",
+                        "/" + encodeURIComponent(eventoParaExcluir)
+                    ),
+                    {
+                        method: "DELETE"
+                    }
+                );
+                if (!resposta.ok) {
+                    throw new Error();
+                }
+                const post = document.getElementById("evento-" + eventoParaExcluir);
+                if (post) {
+                    post.remove();
+                }
+                const lista = document.querySelector(".eventos-lista");
+                if (lista && !lista.querySelector(".evento-post")) {
+                    lista.outerHTML = '<div class="eventos-vazio"><h3>Nenhuma publicação disponível</h3><p>Quando novos eventos forem cadastrados, eles aparecerão aqui.</p></div>';
+                }
+                document.getElementById("excluir-confirmacao").hidden = true;
+                document.getElementById("excluir-botoes").hidden = true;
+                document.getElementById("excluir-sucesso").hidden = false;
+                temporizadorExcluir = setTimeout(fecharModalExcluirEvento, 2500);
+            } catch (e) {
+                erro.textContent = "Não foi possível excluir a publicação. Tente novamente.";
+                erro.hidden = false;
+                botao.disabled = false;
+            }
+        }
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                fecharModalExcluirEvento();
+            }
+        });
+    </script>
+    {% endif %}
+{% endblock %}

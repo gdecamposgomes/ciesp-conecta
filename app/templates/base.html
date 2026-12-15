@@ -1,0 +1,828 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#000e2e">
+
+    <link rel="manifest" href="{{ url_for('geral.manifest') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/icons/icon-192x192.png') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/global.css', v=10) }}">
+
+    <title>
+        {% block titulo_completo %}
+            {% block title %}{% endblock %} | CIESP Conecta
+        {% endblock %}
+    </title>
+
+
+</head>
+
+<body>
+    <div id="pwa-popup">
+        <p id="pwa-text">
+            Instale nosso aplicativo para uma experiência mais rápida!
+        </p>
+
+        <div class="pwa-actions">
+            <button id="pwa-close-btn" class="pwa-btn">Agora não</button>
+            <button id="pwa-install-btn" class="pwa-btn">Instalar</button>
+        </div>
+    </div>
+
+    <!-- =====================================================
+    CONVITE PARA ASSOCIAÇÃO
+    ====================================================== -->
+
+    {% if session.get('id_usuario') and session.get('id_empresa') and not session.get('admin') %}
+
+        <div class="convite-associacao" id="convite-associacao">
+
+            <div class="convite-associacao-cabecalho">
+
+                <h3 class="convite-associacao-titulo">
+                    Sua empresa ainda não é associada ao CIESP!
+                </h3>
+
+                <button
+                    type="button"
+                    class="convite-associacao-fechar"
+                    id="convite-associacao-fechar"
+                    aria-label="Fechar convite"
+                >
+                    &times;
+                </button>
+
+            </div>
+
+            <p class="convite-associacao-texto">
+                Sua empresa pode fazer parte do CIESP e aproveitar
+                oportunidades, benefícios e vantagens exclusivas.
+            </p>
+
+            <div class="convite-associacao-beneficio">
+
+                <span class="convite-associacao-desconto">
+                    5%
+                </span>
+
+                <span class="convite-associacao-beneficio-texto">
+                    Exemplo de desconto em compras de produtos e serviços
+                    para empresas associadas.
+                </span>
+
+            </div>
+
+            <span class="convite-associacao-observacao">
+                Condições e benefícios sujeitos às regras e à confirmação
+                do CIESP. O percentual apresentado é ilustrativo.
+            </span>
+
+            <div class="convite-associacao-acoes">
+
+                <button
+                    type="button"
+                    class="convite-associacao-botao convite-associacao-interesse"
+                    id="convite-associacao-interesse"
+                >
+                    Tenho interesse
+                </button>
+
+                <button
+                    type="button"
+                    class="convite-associacao-botao convite-associacao-dispensar"
+                    id="convite-associacao-dispensar"
+                >
+                    Agora não
+                </button>
+
+            </div>
+
+            <div
+                class="convite-associacao-retorno"
+                id="convite-associacao-retorno"
+            >
+                Que bom que sua empresa tem interesse!
+                Entre em contato com o CIESP para conhecer as condições
+                e os procedimentos para associação.
+            </div>
+
+        </div>
+
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container-mensagens">
+                {% for category, message in messages %}
+                    <div class="alerta alerta-{{ category }}">
+
+                        {% if category in ['success', 'sucesso'] %}
+                            <img src="{{ url_for('geral.icone', nome='sucesso') }}" alt="" class="alerta-icone">
+
+                        {% elif category in ['error', 'erro'] %}
+                            <img src="{{ url_for('geral.icone', nome='erro') }}" alt="" class="alerta-icone">
+
+                        {% elif category in ['warning', 'aviso'] %}
+                            <img src="{{ url_for('geral.icone', nome='aviso') }}" alt="" class="alerta-icone">
+
+                        {% elif category == 'info' %}
+                            <img src="{{ url_for('geral.icone', nome='info') }}" alt="" class="alerta-icone">
+                        {% endif %}
+
+                        <span class="alerta-texto">{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <nav class="navbar">
+
+        <a href="{{ url_for('admin.painel') if session.get('admin') else url_for('geral.explorar') }}">
+            <img src="{{ url_for('static', filename='img/logos/logo_ciesp_conecta_nobg.svg') }}" alt="Página principal" class="navbar-logo">
+        </a>
+
+        {% if session.get('id_usuario') %}
+
+            <div class="navbar-buttons">
+
+                {% if session.get('admin') %}
+
+                    <div class="navbar-button-group">
+                        <a href="{{ url_for('admin.painel') }}" class="navbar-button">
+                            <img class="navbar-icon" src="{{ url_for('geral.icone', nome='home') }}" alt="Página Principal">
+                            <span class="navbar-button-description">Painel geral</span>
+                        </a>
+                    </div>
+
+                    <div class="navbar-button-group">
+                        <a href="{{ url_for('admin.empresas') }}" class="navbar-button">
+                            <img class="navbar-icon" src="{{ url_for('geral.icone', nome='empresa') }}">
+                            <span class="navbar-button-description">Empresas</span>
+                        </a>
+                    </div>
+
+                    <div class="navbar-button-group">
+                        <a href="{{ url_for('admin.produtos_servicos') }}" class="navbar-button">
+                            <img class="navbar-icon" src="{{ url_for('geral.icone', nome='produtos-servicos') }}">
+                            <span class="navbar-button-description">Produtos & Serviços</span>
+                        </a>
+                    </div>
+
+                {% else %}
+
+                    <div class="navbar-button-group">
+                        <a href="{{ url_for('geral.explorar') }}" class="navbar-button">
+                            <img class="navbar-icon" src="{{ url_for('geral.icone', nome='explorar') }}">
+                            <span class="navbar-button-description">Explorar</span>
+                        </a>
+                    </div>
+
+                    <div class="navbar-button-group">
+                        <a href="{{ url_for('empresa.meus_produtos_servicos') }}" class="navbar-button navbar-button-produtos">
+                            <img class="navbar-icon" src="{{ url_for('geral.icone', nome='produtos-servicos') }}">
+                            <span class="navbar-button-description">Meus produtos</span>
+                        </a>
+                    </div>
+
+                    <div class="navbar-button-group">
+                        <a href="{{ url_for('empresa.parcerias') }}" class="navbar-button navbar-button-produtos">
+                            <img class="navbar-icon" src="{{ url_for('geral.icone', nome='parceria') }}">
+                            <span class="navbar-button-description">Parcerias</span>
+                        </a>
+                    </div>
+                {% endif %}
+
+                <div class="navbar-button-group">
+                    <a href="{{ url_for('geral.eventos') }}" class="navbar-button">
+                        <img class="navbar-icon" src="{{ url_for('geral.icone', nome='eventos') }}" alt="Eventos">
+                        <span class="navbar-button-description">Eventos</span>
+                    </a>
+                </div>
+
+                <div class="navbar-button-group">
+                    <a href="{{ url_for('geral.logout') }}" class="navbar-button">
+                        <img class="navbar-icon" src="{{ url_for('geral.icone', nome='logout') }}" alt="Sair">
+                        <span class="navbar-button-description">Sair</span>
+                    </a>
+                </div>
+
+            </div>
+
+            {% if not session.get('admin') %}
+
+                <div class="navbar-user navbar-user-organizado">
+
+                    <div class="navbar-user-acoes">
+
+                        <!-- FOTO DA EMPRESA -->
+                        <a href="{{ url_for('empresa.perfil') }}">
+                            <img
+                                class="navbar-avatar"
+                                src="{{ url_for('geral.imagem_empresa', id=session.get('id_empresa', 0)) }}"
+                                alt="Foto de perfil da empresa {{ session.get('nome_fantasia') }}"
+                            >
+                        </a>
+
+                        <!-- NOTIFICAÇÕES -->
+                        <div class="navbar-notificacoes" id="navbar-notificacoes">
+
+                            <button
+                                type="button"
+                                class="navbar-notificacoes-botao"
+                                id="navbar-notificacoes-botao"
+                                aria-label="Notificações"
+                                aria-expanded="false"
+                                title="Notificações"
+                            >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"></path>
+                                    <path d="M10 21h4"></path>
+                                </svg>
+
+                                <span
+                                    class="navbar-notificacoes-contador"
+                                    id="navbar-notificacoes-contador"
+                                >0</span>
+                            </button>
+
+                            <div
+                                class="navbar-notificacoes-painel"
+                                id="navbar-notificacoes-painel"
+                            >
+
+                                <div class="navbar-notificacoes-cabecalho">
+                                    <strong>Notificações</strong>
+
+                                    <button
+                                        type="button"
+                                        class="navbar-notificacoes-marcar-todas"
+                                        id="navbar-notificacoes-marcar-todas"
+                                    >
+                                        Marcar todas como lidas
+                                    </button>
+                                </div>
+
+                                <div
+                                    class="navbar-notificacoes-lista"
+                                    id="navbar-notificacoes-lista"
+                                >
+                                    <div class="navbar-notificacoes-vazio">
+                                        Carregando notificações...
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- SOMENTE O NOME DA EMPRESA -->
+                    <span class="navbar-user-company">
+                        {{ session.get('nome_fantasia') }}
+                    </span>
+
+                </div>
+
+            {% endif %}
+
+        {% endif %}
+
+    </nav>
+
+    <main class="main">
+        {% block main %}{% endblock %}
+    </main>
+
+    <footer>
+        <img
+            src="{{ url_for('static', filename='img/logos/logo_senai.svg') }}"
+            alt="Logo do SENAI"
+            class="footer-logo"
+        >
+
+        <div class="footer-info">
+            <p>
+                <strong>CIESP Conecta</strong> &bull; SENAI Rio Claro &copy; 2026
+            </p>
+
+            <p class="footer-credits">
+                Desenvolvido por: Gabriella dos Santos França • Guilherme de Campos Gomes • Guilherme de Oliveira Pereira • Henrique Franco de Paula • Kauã Vinicius Silveira de Lima • Lucas Raimundo • Luiz Gabriel da Silva Santos
+            </p>
+
+            <p class="footer-credits">
+                Curso: Desenvolvimento de Sistemas (4DS) | Orientação: Daniel Felipe Cerri e Eduardo Jorge
+            </p>
+        </div>
+
+        <div class="footer-version">
+            <span>Versão:</span>
+            <span class="badge-version">1.9.0-alpha</span>
+        </div>
+    </footer>
+
+    <script>
+        // =====================================================
+        // MENSAGENS FLASH
+        // =====================================================
+
+        document.querySelectorAll(".container-mensagens .alerta").forEach((alerta, index) => {
+
+            setTimeout(() => {
+
+                alerta.addEventListener("animationend", () => alerta.remove());
+
+                alerta.classList.add("is-leaving");
+
+                // Garantia: remove mesmo se o navegador não disparar a animação.
+                setTimeout(() => alerta.remove(), 800);
+
+            }, 4000 + (index * 150));
+
+        });
+
+
+        // =====================================================
+        // CONVITE DE ASSOCIAÇÃO
+        // =====================================================
+
+        const conviteAssociacao = document.getElementById(
+            "convite-associacao"
+        );
+
+        if (conviteAssociacao) {
+
+            const conviteFechar = document.getElementById(
+                "convite-associacao-fechar"
+            );
+
+            const conviteDispensar = document.getElementById(
+                "convite-associacao-dispensar"
+            );
+
+            const conviteInteresse = document.getElementById(
+                "convite-associacao-interesse"
+            );
+
+            const conviteRetorno = document.getElementById(
+                "convite-associacao-retorno"
+            );
+
+            const conviteDispensado = sessionStorage.getItem(
+                "convite_associacao_dispensado"
+            );
+
+            const urlStatusAssociacao = "{{ url_for('geral.api_status_associacao') }}";
+
+
+            function fecharConviteAssociacao() {
+
+                conviteAssociacao.classList.remove("visivel");
+
+                sessionStorage.setItem(
+                    "convite_associacao_dispensado",
+                    "true"
+                );
+
+            }
+
+
+            conviteFechar.addEventListener(
+                "click",
+                fecharConviteAssociacao
+            );
+
+            conviteDispensar.addEventListener(
+                "click",
+                fecharConviteAssociacao
+            );
+
+
+            conviteInteresse.addEventListener("click", () => {
+                window.open("https://www.ciesp.com.br/associe-se", "_blank", "noopener");
+                fecharConviteAssociacao();
+            });
+
+
+            async function verificarAssociacao() {
+
+                if (conviteDispensado) {
+                    return;
+                }
+
+                try {
+
+                    const resposta = await fetch(
+                        urlStatusAssociacao,
+                        {
+                            method: "GET",
+                            credentials: "same-origin",
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        }
+                    );
+
+                    if (resposta.redirected) {
+                        window.location.href = "{{ url_for('geral.index') }}";
+                        return;
+                    }
+
+                    if (!resposta.ok) {
+                        throw new Error(
+                            "Não foi possível consultar a associação."
+                        );
+                    }
+
+                    const dados = await resposta.json();
+
+                    if (dados.exibir_convite === true) {
+                        conviteAssociacao.classList.add("visivel");
+                    } else {
+                        conviteAssociacao.classList.remove("visivel");
+                    }
+
+                } catch (erro) {
+
+                    console.error(
+                        "Erro ao verificar associação:",
+                        erro
+                    );
+
+                }
+
+            }
+
+
+            verificarAssociacao();
+
+        }
+
+
+        // =====================================================
+        // NOTIFICAÇÕES
+        // =====================================================
+
+        const notificacoesContainer = document.getElementById(
+            "navbar-notificacoes"
+        );
+
+        if (notificacoesContainer) {
+
+            const notificacoesBotao = document.getElementById(
+                "navbar-notificacoes-botao"
+            );
+
+            const notificacoesPainel = document.getElementById(
+                "navbar-notificacoes-painel"
+            );
+
+            const notificacoesLista = document.getElementById(
+                "navbar-notificacoes-lista"
+            );
+
+            const notificacoesContador = document.getElementById(
+                "navbar-notificacoes-contador"
+            );
+
+            const notificacoesMarcarTodas = document.getElementById(
+                "navbar-notificacoes-marcar-todas"
+            );
+
+            const urlNotificacoes = "{{ url_for('geral.api_notificacoes') }}";
+
+            const urlMarcarTodas = "{{ url_for('geral.marcar_todas_notificacoes_lidas') }}";
+
+            function atualizarContador(quantidade) {
+
+                const total = Number(quantidade) || 0;
+
+                notificacoesContador.textContent =
+                    total > 99 ? "99+" : total;
+
+                notificacoesContador.classList.toggle(
+                    "visivel",
+                    total > 0
+                );
+            }
+
+
+            function criarElementoNotificacao(notificacao) {
+
+                const botao = document.createElement("button");
+
+                botao.type = "button";
+                botao.className = "navbar-notificacao";
+
+                if (!Number(notificacao.lida)) {
+                    botao.classList.add("nao-lida");
+                }
+
+                const titulo = document.createElement("span");
+                titulo.className = "navbar-notificacao-titulo";
+                titulo.textContent = notificacao.titulo || "Notificação";
+
+                const mensagem = document.createElement("span");
+                mensagem.className = "navbar-notificacao-mensagem";
+                mensagem.textContent = notificacao.mensagem || "";
+
+                const data = document.createElement("span");
+                data.className = "navbar-notificacao-data";
+                data.textContent = notificacao.data_formatada || "";
+
+                botao.appendChild(titulo);
+                botao.appendChild(mensagem);
+                botao.appendChild(data);
+
+                botao.addEventListener("click", async () => {
+
+                    try {
+
+                        const resposta = await fetch(
+                            `/api/notificacoes/${notificacao.id}/lida`,
+                            {
+                                method: "POST",
+                                credentials: "same-origin"
+                            }
+                        );
+
+                        if (!resposta.ok) {
+                            throw new Error("Falha ao marcar como lida.");
+                        }
+
+                    } catch (erro) {
+
+                        console.error(
+                            "Erro ao marcar notificação como lida:",
+                            erro
+                        );
+
+                    }
+
+                    if (notificacao.link) {
+                        window.location.href = notificacao.link;
+                    } else {
+                        carregarNotificacoes();
+                    }
+
+                });
+
+                return botao;
+            }
+
+
+            async function carregarNotificacoes() {
+
+                try {
+
+                    const resposta = await fetch(
+                        urlNotificacoes,
+                        {
+                            method: "GET",
+                            credentials: "same-origin",
+                            headers: {
+                                "Accept": "application/json"
+                            }
+                        }
+                    );
+
+                    if (resposta.redirected) {
+                        window.location.href = "{{ url_for('geral.index') }}";
+                        return;
+                    }
+
+                    if (!resposta.ok) {
+                        throw new Error("Falha ao consultar notificações.");
+                    }
+
+                    const dados = await resposta.json();
+
+                    atualizarContador(dados.nao_lidas);
+
+                    notificacoesLista.replaceChildren();
+
+                    if (!dados.notificacoes || dados.notificacoes.length === 0) {
+
+                        const vazio = document.createElement("div");
+
+                        vazio.className = "navbar-notificacoes-vazio";
+                        vazio.textContent = "Você não possui notificações.";
+
+                        notificacoesLista.appendChild(vazio);
+
+                        return;
+                    }
+
+                    dados.notificacoes.forEach((notificacao) => {
+
+                        notificacoesLista.appendChild(
+                            criarElementoNotificacao(notificacao)
+                        );
+
+                    });
+
+                } catch (erro) {
+
+                    console.error(
+                        "Erro ao carregar notificações:",
+                        erro
+                    );
+
+                    notificacoesLista.replaceChildren();
+
+                    const erroElemento = document.createElement("div");
+
+                    erroElemento.className = "navbar-notificacoes-erro";
+                    erroElemento.textContent =
+                        "Não foi possível carregar as notificações.";
+
+                    notificacoesLista.appendChild(erroElemento);
+
+                }
+            }
+
+
+            notificacoesBotao.addEventListener("click", () => {
+
+                const aberto = notificacoesPainel.classList.toggle("aberto");
+
+                notificacoesBotao.setAttribute(
+                    "aria-expanded",
+                    aberto ? "true" : "false"
+                );
+
+                if (aberto) {
+                    carregarNotificacoes();
+                }
+
+            });
+
+
+            notificacoesMarcarTodas.addEventListener("click", async () => {
+
+                try {
+
+                    const resposta = await fetch(
+                        urlMarcarTodas,
+                        {
+                            method: "POST",
+                            credentials: "same-origin"
+                        }
+                    );
+
+                    if (!resposta.ok) {
+                        throw new Error("Falha ao marcar todas como lidas.");
+                    }
+
+                    carregarNotificacoes();
+
+                } catch (erro) {
+
+                    console.error(
+                        "Erro ao marcar todas como lidas:",
+                        erro
+                    );
+
+                }
+
+            });
+
+
+            document.addEventListener("click", (event) => {
+
+                if (!notificacoesContainer.contains(event.target)) {
+
+                    notificacoesPainel.classList.remove("aberto");
+
+                    notificacoesBotao.setAttribute(
+                        "aria-expanded",
+                        "false"
+                    );
+
+                }
+
+            });
+
+
+            carregarNotificacoes();
+
+            setInterval(carregarNotificacoes, 30000);
+
+        }
+
+
+        // =====================================================
+        // PWA
+        // =====================================================
+
+        const popup = document.getElementById("pwa-popup");
+        const installBtn = document.getElementById("pwa-install-btn");
+        const closeBtn = document.getElementById("pwa-close-btn");
+        const popupText = document.getElementById("pwa-text");
+
+        let deferredPrompt;
+
+        const isMobile =
+            /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+            || (window.innerWidth <= 768 && 'ontouchstart' in window);
+
+        const isStandalone =
+            window.matchMedia('(display-mode: standalone)').matches
+            || window.navigator.standalone === true;
+
+        const isDismissed = localStorage.getItem("pwa_dismissed");
+
+        if (isMobile && !isStandalone && !isDismissed) {
+
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+                && !window.MSStream;
+
+            if (isIOS) {
+
+                popupText.innerHTML =
+                    'Instale o app: toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.';
+
+                installBtn.style.display = 'none';
+                popup.style.display = 'flex';
+
+            } else {
+
+                window.addEventListener("beforeinstallprompt", (e) => {
+                    e.preventDefault();
+                    deferredPrompt = e;
+                    popup.style.display = "flex";
+                });
+
+            }
+        }
+
+        installBtn.addEventListener("click", async () => {
+
+            if (!deferredPrompt) return;
+
+            deferredPrompt.prompt();
+
+            const { outcome } = await deferredPrompt.userChoice;
+
+            if (outcome === "accepted") {
+                console.log("Usuário aceitou instalar o PWA");
+            }
+
+            deferredPrompt = null;
+            popup.style.display = "none";
+
+        });
+
+        closeBtn.addEventListener("click", () => {
+
+            popup.style.display = "none";
+            localStorage.setItem("pwa_dismissed", "true");
+
+        });
+
+
+        // =====================================================
+        // ATUALIZAÇÃO DO TEMA AUTOMÁTICO
+        // =====================================================
+
+        const temaNavegador = document.getElementById('tema_navegador');
+
+        if (temaNavegador) {
+
+            fetch("{{ url_for('geral.atualizar_tema_auto') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: new URLSearchParams({
+                    tema_navegador: temaNavegador.value =
+                        window.matchMedia('(prefers-color-scheme:dark)').matches
+                            ? 'dark'
+                            : 'light'
+                })
+            });
+
+        }
+
+
+        // =====================================================
+        // SERVICE WORKER
+        // =====================================================
+
+        if ("serviceWorker" in navigator) {
+
+            window.addEventListener("load", () => {
+                navigator.serviceWorker.register(
+                    "{{ url_for('geral.service_worker') }}"
+                );
+            });
+
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Seja bem-vindo(a)!{% endblock %}
+
+{% block main %}
+<div class="form-pagina form-pagina-estreita">
+    <h1>Entre no CIESP Conecta!</h1>
+
+    <form id="form" action="{{ url_for('geral.index') }}" method="POST">
+        <label>CNPJ:</label>
+        <input type="text" name="cnpj" maxlength="18" placeholder="Digite seu CNPJ" autocomplete="username" inputmode="text" oninput="this.value=formatarCNPJ(this.value)" required>
+
+        <label>Senha:</label>
+        <input type="password" name="senha" placeholder="Digite sua senha" autocomplete="current-password" required>
+
+        <img
+            id="icone"
+            src="{{ url_for('geral.icone', nome='olho-aberto') }}"
+            alt="Mostrar Senha"
+            onclick="MostrarEsconderSenha()"
+        >
+
+        <button type="submit" class="btn btn-primary">Entrar</button>
+    </form>
+
+    <a href="{{ url_for('empresa.cadastro_empresa') }}">Ainda não tem uma conta? Crie uma já!</a>
+
+    <script>
+        function formatarCNPJ(valor) {
+            valor = valor.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+            if (valor == 'CIESPCONECTA') return valor
+
+            valor = valor.substring(0, 12) + valor.substring(12).replace(/\D/g, '')
+            valor = valor.substring(0, 14)
+
+            valor = valor.replace(/^(.{2})(.)/, '$1.$2')
+            valor = valor.replace(/^(.{2}\..{3})(.)/, '$1.$2')
+            valor = valor.replace(/^(.{2}\..{3}\..{3})(.)/, '$1/$2')
+            valor = valor.replace(/^(.{2}\..{3}\..{3}\/.{4})(.)/, '$1-$2')
+
+            return valor
+        }
+
+        function MostrarEsconderSenha() {
+            const senha = document.getElementsByName('senha')[0]
+            const icone = document.getElementById('icone')
+
+            if (senha.type == "password") {
+                senha.type = "text"
+                icone.src = "{{ url_for('geral.icone', nome='olho-fechado') }}"
+                icone.alt = "Esconder Senha"
+            } else {
+                senha.type = "password"
+                icone.src = "{{ url_for('geral.icone', nome='olho-aberto') }}"
+                icone.alt = "Mostrar Senha"
+            }
+        }
+    </script>
+</div>
+{% endblock %}
